@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<script>try{var e=JSON.parse(localStorage.getItem("brickverse.v1")||"{}").era;if(e)document.documentElement.dataset.era=e;}catch(_){}</script>
 <meta name="theme-color" content="#111214">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,11 +16,13 @@
 <link rel="stylesheet" href="css/eras.css">
 </head>
 <body>
+<div id="splash"><span class="logo"><span class="logo-mark"></span><span class="logo-text">Brickverse</span></span></div>
 <div id="chrome"></div>
 <main id="view"></main>
 <button id="era-chip" data-act="eras" aria-label="Change year">⏱</button>
 <div id="era-sheet"></div>
 <div id="toasts" aria-live="polite"></div>
+<script src="js/icons.js"></script>
 <script src="js/data.js"></script>
 <script src="js/art.js"></script>
 <script src="js/sim.js"></script>

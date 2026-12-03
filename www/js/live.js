@@ -52,10 +52,12 @@
   async function loadDetails(ids) {
     ids = ids.filter(id => !games.get(id).year);
     await Promise.all(chunks(ids, 50).map(async part => {
-      const [d, t] = await Promise.all([
+      const [d, t, ic] = await Promise.all([
         req('games', `/v1/games?universeIds=${part.join(',')}`).catch(() => ({ data: [] })),
         req('thumbnails', `/v1/games/multiget/thumbnails?universeIds=${part.join(',')}&countPerUniverse=1&size=768x432&format=Png`).catch(() => ({ data: [] })),
+        req('thumbnails', `/v1/games/icons?universeIds=${part.join(',')}&size=256x256&format=Png`).catch(() => ({ data: [] })),
       ]);
+      ic.data.forEach(x => { const g = games.get(x.targetId); if (g && x.imageUrl) g.iconUrl = x.imageUrl; });
       d.data.forEach(x => {
         const g = games.get(x.id); if (!g) return;
         Object.assign(g, {

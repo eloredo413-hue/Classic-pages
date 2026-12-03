@@ -81,22 +81,27 @@
     const top = A.sortedGames('popular');
     const trending = sort('top-trending'), up = sort('up-and-coming'), friendsFun = sort('fun-with-friends');
     if (c.home === 'classic') {
-      return `<section class="box welcome"><h2>Welcome to Brickverse, ${esc(myName())}!</h2>
-        <div class="welcome-body">${myLook()}<div><p>Real Roblox games and players, shown in the style of ${era()}. Games that hadn't been made yet are hidden.</p>
-        <a class="btn big" href="#/games">Play Now</a></div></div></section>${linkHint()}${emptyEra()}
+      return `<div class="d-cols"><div class="d-side">
+        <section class="box welcome"><h3>Welcome, ${esc(myName())}!</h3><div class="center">${myLook()}</div>
+          <p><a href="#/avatar">My Character</a> · <a href="#/more">Settings</a></p></section>${linkHint()}
+        <section class="box"><h3>Players I Follow (${follows().length})</h3><div class="frow">${followRow()}</div><a href="#/people">Find players »</a></section>
+      </div><div class="d-main">
+        <section class="box intro"><h2>${esc(c.tagline)}</h2><p>Real Roblox games and players, shown in the style of ${era()}. Games that hadn't been made yet are hidden.</p><a class="btn big" href="#/games">Play Now</a></section>${emptyEra()}
         <section class="box"><h3>Cool Places</h3><ol class="glist">${top.slice(0, 8).map(g => `<li><a href="#/game/${g.id}">${A.thumbHTML(g)}</a>
           <div><a href="#/game/${g.id}"><b>${esc(g.name)}</b></a><br><small>by ${esc(g.creatorName || '')}</small><br><small><b data-playing="${g.id}">${fmt(g.playing)}</b> players online</small><br><small>Created ${g.year}</small></div></li>`).join('')}</ol>
           <a href="#/games">See all games »</a></section>
-        <section class="box"><h3>Players I Follow (${follows().length})</h3><div class="frow">${followRow()}</div></section>
-        <section class="box"><h3>What they're up to</h3>${feedHTML()}</section>`;
+        <section class="box"><h3>What they're up to</h3>${feedHTML()}</section>
+      </div></div>`;
     }
     if (c.home === 'portal') {
-      return `<div class="portal"><section class="box me-card">${myLook()}<div><h2>Hi, ${esc(myName())}</h2>
-        <a class="btn" href="#/avatar">My ${c.avatar}</a></div></section>${linkHint()}${emptyEra()}
-        <section class="box"><h3>Players I Follow</h3><div class="frow">${followRow()}</div></section>
-        <section class="box"><h3>Popular Games</h3><div class="grid2">${top.slice(0, 6).map(g => A.gameCard(g)).join('')}</div></section>
-        ${trending.length ? `<section class="box"><h3>Top Trending</h3><div class="hscroll">${trending.slice(0, 10).map(g => A.gameCard(g)).join('')}</div></section>` : ''}
-        <section class="box"><h3>My Feed</h3>${feedHTML()}</section></div>`;
+      return `<div class="d-cols"><div class="d-side">
+        <section class="box me-card"><h3>${esc(myName())}</h3><div class="center">${myLook()}</div><a class="btn" href="#/avatar">My ${c.avatar}</a></section>${linkHint()}
+        <section class="box"><h3>Players I Follow</h3><div class="frow">${followRow()}</div><a href="#/people">Find players »</a></section>
+      </div><div class="d-main">${emptyEra()}
+        <section class="box"><h3>Popular Games</h3><div class="grid2">${top.slice(0, 8).map(g => A.gameCard(g)).join('')}</div><a href="#/games">See all »</a></section>
+        ${trending.length ? `<section class="box"><h3>Top Trending</h3><div class="grid2">${trending.slice(0, 8).map(g => A.gameCard(g)).join('')}</div></section>` : ''}
+        <section class="box"><h3>My Feed</h3>${feedHTML()}</section>
+      </div></div>`;
     }
     const hello = c.home === 'dashboard'
       ? `<div class="hello">${me().roblox ? headshot(me().roblox, 'md') : A.avatarImg({ colors: me().colors, hat: me().hat }, 'md bust')}<h1>Hello, ${esc(myName())}!</h1></div>`
@@ -135,11 +140,12 @@
         const el = $('#srv'); if (el) el.innerHTML = await serversHTML(g).catch(errBox);
       }, 15000);
     }
-    return `<div class="game-page"><div class="gp-thumb">${A.thumbHTML(g)}</div>
+    return `<div class="game-page"><div class="gp-top"><div class="gp-thumb">${A.thumbHTML(g)}</div><div class="gp-info">
       <h1>${esc(g.name)}</h1><p class="by">By ${esc(g.creatorName || '?')}${g.creatorType === 'Group' ? ' (group)' : ''}</p>
-      ${ext(Live.joinUrl(g.placeId), '▶ Play', 'btn play')}
+      ${ext(Live.joinUrl(g.placeId), `${Icon('play')} Play`, 'btn play')}
       <div class="gp-actions"><button class="btn ghost" data-act="livefav" data-g="${g.id}">${fav ? '★ Favorited' : '☆ Favorite'}</button>
         <div class="vote"><span>👍 ${g.likes}%</span><div class="bar"><i style="width:${g.likes}%"></i></div></div></div>
+      </div></div>
       <div class="tabs"><a class="${tab === 'about' ? 'on' : ''}" href="#/game/${g.id}?tab=about">About</a><a class="${tab === 'servers' ? 'on' : ''}" href="#/game/${g.id}?tab=servers">Servers</a></div>
       ${body}</div>`;
   };

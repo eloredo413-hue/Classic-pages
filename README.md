@@ -1,11 +1,17 @@
 # Brickverse: Classic Pages
 
-A mobile-first game-portal "time machine". Tap the **⏱ year** button to switch the whole
-site between nine eras (2006, 2008, 2010, 2012, 2014, 2016, 2018, 2021, 2024). Each era has
-its own look, in the general web design fashion of that year: early-web boxes, glossy Web 2.0,
-flat design, dark mode and soft modern. Each era also has its own navigation (top links, side drawer or
-bottom tab bar), home page layout and features. Games and members that didn't exist yet in a
-year are hidden.
+A game-portal "time machine" for phones. Tap the **⏱ year** button to switch between ten eras:
+
+- **2006, 2008, 2010, 2012: desktop websites.** Fixed-width pages (900px) with a header, link bar,
+  sidebars and multi-column boxes, shrunk to fit the phone like an old site in a mobile browser.
+  Pinch to zoom.
+- **2013, 2014, 2016, 2018, 2021, 2024: phone apps.** An app bar with page titles and back buttons,
+  and a side drawer (2013–2016) or bottom tab bar (2018+). They also have square game icons, a sticky
+  Play button and a launch splash screen. Each year follows the app design style of its time:
+  Holo-style dark bars, early flat Material, a white bar with bottom tabs, dark mode, and soft modern.
+
+All looks, colours, icons and the logo are original. The bundled fonts (Source Sans 3, Montserrat,
+Inter) are under the SIL Open Font License; see `www/fonts/`.
 
 ## Two modes
 

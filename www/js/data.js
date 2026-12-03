@@ -1,19 +1,22 @@
 // Brickverse — static world data (all original, procedurally generated)
 'use strict';
 
-const ERAS = [2006, 2008, 2010, 2012, 2014, 2016, 2018, 2021, 2024];
+const ERAS = [2006, 2008, 2010, 2012, 2013, 2014, 2016, 2018, 2021, 2024];
 
 // Per-era presentation config. Visual styling lives in css/eras.css.
+// desktop: true  -> a fixed-width desktop website, scaled to fit the phone (pinch to zoom).
+// otherwise      -> a phone app layout (app bar + drawer, or app bar + bottom tabs).
 const ERA_CONFIG = {
-  2006: { nav: 'top',    home: 'classic',   currency: ['Tokens', 'Tickets'], games: 'Games',    people: 'People',  catalog: 'Catalog', avatar: 'Character', tagline: 'Build. Play. Share.' },
-  2008: { nav: 'top',    home: 'classic',   currency: ['Tokens', 'Tickets'], games: 'Games',    people: 'People',  catalog: 'Catalog', avatar: 'Character', tagline: 'The online building universe' },
-  2010: { nav: 'top',    home: 'portal',    currency: ['Tokens', 'Tickets'], games: 'Games',    people: 'People',  catalog: 'Catalog', avatar: 'Character', tagline: 'Imagine it. Build it. Play it.' },
-  2012: { nav: 'top',    home: 'portal',    currency: ['Tokens', 'Tickets'], games: 'Games',    people: 'People',  catalog: 'Catalog', avatar: 'Character', tagline: 'Where builders hang out' },
-  2014: { nav: 'drawer', home: 'dashboard', currency: ['Tokens'],            games: 'Games',    people: 'Friends', catalog: 'Catalog', avatar: 'Avatar',    tagline: 'Your world, your rules' },
-  2016: { nav: 'drawer', home: 'dashboard', currency: ['Tokens'],            games: 'Games',    people: 'Friends', catalog: 'Catalog', avatar: 'Avatar',    tagline: 'Millions of worlds to explore' },
-  2018: { nav: 'drawer', home: 'dashboard', currency: ['Tokens'],            games: 'Games',    people: 'Friends', catalog: 'Catalog', avatar: 'Avatar',    tagline: 'Millions of worlds to explore' },
-  2021: { nav: 'bottom', home: 'modern',    currency: ['Tokens'],            games: 'Discover', people: 'Friends', catalog: 'Avatar Shop', avatar: 'Avatar', tagline: 'Play together, anywhere' },
-  2024: { nav: 'bottom', home: 'modern',    currency: ['Tokens'],            games: 'Charts',   people: 'Friends', catalog: 'Marketplace', avatar: 'Avatar', tagline: 'Play together, anywhere' },
+  2006: { desktop: true, home: 'classic', currency: ['Tokens', 'Tickets'], games: 'Games', people: 'People', catalog: 'Catalog', avatar: 'Character', tagline: 'Build. Play. Share.' },
+  2008: { desktop: true, home: 'classic', currency: ['Tokens', 'Tickets'], games: 'Games', people: 'People', catalog: 'Catalog', avatar: 'Character', tagline: 'The online building universe' },
+  2010: { desktop: true, home: 'portal',  currency: ['Tokens', 'Tickets'], games: 'Games', people: 'People', catalog: 'Catalog', avatar: 'Character', tagline: 'Imagine it. Build it. Play it.' },
+  2012: { desktop: true, home: 'portal',  currency: ['Tokens', 'Tickets'], games: 'Games', people: 'People', catalog: 'Catalog', avatar: 'Character', tagline: 'Where builders hang out' },
+  2013: { nav: 'drawer', home: 'dashboard', currency: ['Tokens', 'Tickets'], games: 'Games', people: 'Friends', catalog: 'Catalog', avatar: 'Character', tagline: 'Now on your phone' },
+  2014: { nav: 'drawer', home: 'dashboard', currency: ['Tokens'], games: 'Games',    people: 'Friends', catalog: 'Catalog', avatar: 'Avatar', tagline: 'Your world, your rules' },
+  2016: { nav: 'drawer', home: 'dashboard', currency: ['Tokens'], games: 'Games',    people: 'Friends', catalog: 'Catalog', avatar: 'Avatar', tagline: 'Millions of worlds to explore' },
+  2018: { nav: 'bottom', home: 'dashboard', currency: ['Tokens'], games: 'Games',    people: 'Friends', catalog: 'Catalog', avatar: 'Avatar', tagline: 'Millions of worlds to explore' },
+  2021: { nav: 'bottom', home: 'modern',    currency: ['Tokens'], games: 'Discover', people: 'Friends', catalog: 'Avatar Shop', avatar: 'Avatar', tagline: 'Play together, anywhere' },
+  2024: { nav: 'bottom', home: 'modern',    currency: ['Tokens'], games: 'Charts',   people: 'Friends', catalog: 'Marketplace', avatar: 'Avatar', tagline: 'Play together, anywhere' },
 };
 
 // Seeded PRNG so the world is the same on every device.

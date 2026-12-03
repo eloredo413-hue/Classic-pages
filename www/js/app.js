@@ -42,14 +42,19 @@
     return 'Offline';
   }
   function thumbHTML(g, opts = {}) {
-    if (g.live) return g.thumbUrl ? `<img class="thumb" src="${esc(g.thumbUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<div class="thumb ph"></div>';
+    if (g.live) {
+      const src = opts.icon ? (g.iconUrl || g.thumbUrl) : g.thumbUrl;
+      return src ? `<img class="thumb" src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<div class="thumb ph"></div>';
+    }
     return Art.thumb(g, opts);
   }
   function gameCard(g, variant = '') {
-    return `<a class="gcard ${variant}" href="#/game/${g.id}">
-      <div class="gthumb">${thumbHTML(g, { title: variant === 'big' })}</div>
+    // Phone-app eras show square game icons; desktop eras and "big" tiles use wide thumbnails.
+    const icon = !cfg().desktop && variant !== 'big';
+    return `<a class="gcard ${variant} ${icon ? 'sq' : ''}" href="#/game/${g.id}">
+      <div class="gthumb">${thumbHTML(g, { title: variant === 'big', icon })}</div>
       <div class="gname">${esc(g.name)}</div>
-      <div class="gmeta"><span class="likes">👍 ${g.likes}%</span> <span class="playing"><b data-playing="${g.id}">${fmt(playingOf(g))}</b> playing</span></div>
+      <div class="gmeta"><span class="likes">${Icon('like')} ${g.likes}%</span> <span class="playing">${Icon('users')} <b data-playing="${g.id}">${fmt(playingOf(g))}</b></span></div>
     </a>`;
   }
   const currencyHTML = () => {
@@ -92,35 +97,73 @@
   function navLinks() {
     const c = cfg();
     return [
-      ['home', 'Home', '⌂'], ['games', c.games, '▶'], ['catalog', c.catalog, '🛍'],
-      ['avatar', c.avatar, '☺'], ['people', c.people, '👥'], ['more', 'More', '☰'],
+      ['home', 'Home', 'home'], ['games', c.games, S.era >= 2024 ? 'charts' : 'games'], ['catalog', c.catalog, 'shop'],
+      ['avatar', c.avatar, 'avatar'], ['people', c.people, 'friends'], ['more', S.era >= 2018 ? 'More' : 'Settings', S.era >= 2018 ? 'more' : 'gear'],
     ];
   }
+  const TITLES = { game: 'Game', user: 'Profile' };
+  function myBadge(cls) {
+    if (isLive() && me().roblox && me().roblox.headshot) return `<span class="avatar ${cls}"><img src="${esc(me().roblox.headshot)}" alt="" referrerpolicy="no-referrer"></span>`;
+    return avatarImg(meAsUser(), cls + ' bust');
+  }
+  const myName = () => isLive() && me().roblox ? me().roblox.displayName : me().name;
   function renderChrome() {
     const c = cfg();
-    document.documentElement.dataset.era = S.era;
-    document.documentElement.dataset.nav = c.nav;
+    const html_ = document.documentElement;
+    html_.dataset.era = S.era;
+    html_.dataset.nav = c.desktop ? 'desktop' : c.nav;
+    html_.toggleAttribute('data-desktop', !!c.desktop);
     const route = currentRoute()[0] || 'home';
     const links = navLinks();
-    const logo = `<a class="logo" href="#/home" aria-label="Brickverse home"><span class="logo-mark"></span><span class="logo-text">Brickverse</span>${isLive() ? '<span class="live-badge">LIVE</span>' : ''}</a>`;
+    const live = isLive() ? '<span class="live-badge">LIVE</span>' : '';
+    const logo = `<a class="logo" href="#/home" aria-label="Brickverse home"><span class="logo-mark"></span><span class="logo-text">Brickverse</span>${live}</a>`;
     let html = '';
-    if (c.nav === 'top') {
-      html = `<header class="hdr"><div class="hdr-row">${logo}<div class="hdr-user">${currencyHTML()}</div></div>
-        <nav class="topnav">${links.map(([r, l]) => `<a href="#/${r}" class="${route === r ? 'on' : ''}">${l}</a>`).join('')}</nav>
-        ${S.era <= 2008 ? `<div class="subnav">Logged in as <b>${esc(me().name)}</b> · <span data-live="online">${fmt(Sim.onlineCount())}</span> users online</div>` : ''}</header>`;
-    } else if (c.nav === 'drawer') {
-      html = `<header class="hdr"><div class="hdr-row"><button class="burger" data-act="drawer" aria-label="Menu">☰</button>${logo}
-        <div class="hdr-user">${currencyHTML()}</div></div>
-        <nav class="topnav short">${links.slice(1, 4).map(([r, l]) => `<a href="#/${r}" class="${route === r ? 'on' : ''}">${l}</a>`).join('')}</nav></header>
-        <aside class="drawer" id="drawer"><div class="drawer-me">${avatarImg(meAsUser(), 'sm bust')}<b>${esc(me().name)}</b></div>
-        ${links.map(([r, l, i]) => `<a href="#/${r}" class="${route === r ? 'on' : ''}"><span>${i}</span>${l}</a>`).join('')}</aside><div class="scrim" data-act="drawer"></div>`;
+    if (c.desktop) {
+      const online = isLive() ? '' : `<span><b data-live="online">${fmt(Sim.onlineCount())}</b> users online</span>`;
+      html = `<header class="d-head"><div class="d-wrap d-head-row">${logo}
+          <div class="d-login">${currencyHTML()}<span>Logged in as <a href="#/user/${isLive() && me().roblox ? me().roblox.id : ME_ID}"><b>${esc(myName())}</b></a></span><a href="#/more">Settings</a></div></div></header>
+        <nav class="d-nav"><div class="d-wrap">${links.map(([r, l]) => `<a href="#/${r}" class="${route === r ? 'on' : ''}">${l}</a>`).join('')}</div></nav>
+        <div class="d-sub"><div class="d-wrap">${online}<span class="d-tag">${esc(c.tagline)}</span>
+          ${S.era >= 2010 ? `<form class="d-search" data-form="games"><input name="q" placeholder="Search games"><button>Search</button></form>` : ''}</div></div>`;
     } else {
-      html = `<header class="hdr"><div class="hdr-row">${logo}<div class="hdr-user">${currencyHTML()}
-        <a class="hdr-av" href="#/user/${ME_ID}">${avatarImg(meAsUser(), 'xs bust')}</a></div></div></header>
-        <nav class="tabbar">${links.filter(l => l[0] !== 'catalog').map(([r, l, i]) => `<a href="#/${r}" class="${route === r ? 'on' : ''}"><span>${i}</span><small>${l}</small></a>`).join('')}</nav>`;
+      const root = !TITLES[route];
+      const title = route === 'home' ? logo : `<span class="ab-title-text">${esc(TITLES[route] || (links.find(l => l[0] === route) || ['', ''])[1])}</span>`;
+      const lead = !root ? `<button class="ab-btn" data-act="back" aria-label="Back">${Icon('back')}</button>`
+        : c.nav === 'drawer' ? `<button class="ab-btn" data-act="drawer" aria-label="Menu">${Icon('menu')}</button>` : '';
+      html = `<header class="appbar"><div class="ab-row">${lead}<div class="ab-title">${title}</div>
+          <a class="ab-btn" href="#/games" aria-label="Search">${Icon('search')}</a>
+          ${currencyHTML() ? `<span class="ab-cur">${currencyHTML()}</span>` : ''}
+          ${c.nav === 'bottom' ? `<a class="ab-btn" href="#/user/${isLive() && me().roblox ? me().roblox.id : ME_ID}" aria-label="Profile">${myBadge('xs')}</a>` : ''}</div></header>`;
+      if (c.nav === 'drawer') {
+        html += `<aside class="drawer" id="drawer"><div class="drawer-me">${myBadge('md')}<div><b>${esc(myName())}</b><div>${currencyHTML()}</div></div></div>
+          ${links.map(([r, l, i]) => `<a href="#/${r}" class="${route === r ? 'on' : ''}">${Icon(i)}<span>${l}</span></a>`).join('')}</aside><div class="scrim" data-act="drawer"></div>`;
+      } else {
+        html += `<nav class="tabbar">${links.filter(l => l[0] !== 'catalog').map(([r, l, i]) => `<a href="#/${r}" class="${route === r ? 'on' : ''}">${Icon(i)}<small>${l}</small></a>`).join('')}</nav>`;
+      }
     }
     $('#chrome').innerHTML = html;
     $('#era-chip').textContent = '⏱ ' + S.era;
+    fitDesktop();
+  }
+
+  // Desktop eras: lay the page out at 1000px wide and scale it to the phone, like an old site in a mobile browser.
+  const DESK_W = 900;
+  function fitDesktop() {
+    const desk = !!cfg().desktop;
+    // Measure the physical screen: innerWidth grows to fit the wide page and can't be trusted here.
+    const screenW = Math.min(window.screen.width || window.innerWidth, window.outerWidth || Infinity);
+    const z = desk ? Math.min(1, screenW / DESK_W) : '';
+    ['#chrome', '#view'].forEach(sel => { $(sel).style.zoom = z; });
+    const vp = document.querySelector('meta[name=viewport]');
+    vp.content = 'width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=' + (desk ? 5 : 1);
+  }
+  window.addEventListener('resize', () => cfg().desktop && fitDesktop());
+
+  function footer() {
+    if (!cfg().desktop) return '';
+    return `<footer class="d-foot"><div class="d-wrap"><nav><a href="#/home">Home</a> | <a href="#/games">Games</a> | <a href="#/catalog">Catalog</a> | <a href="#/people">People</a> | <a href="#/more">Settings</a></nav>
+      <p>Brickverse is an unofficial fan project. Game, avatar and item images in Live mode are loaded from Roblox and belong to their owners.</p>
+      <p>&copy; ${S.era} Brickverse fan recreation</p></div></footer>`;
   }
 
   // ---------- views ----------
@@ -136,23 +179,30 @@
     const feed = `<ul class="feed" id="live-feed">${Sim.feed().slice(0, 12).map(feedItem).join('') || '<li class="muted">Waiting for activity…</li>'}</ul>`;
 
     if (c.home === 'classic') {
-      return `<section class="box welcome"><h2>Welcome to Brickverse, ${esc(me().name)}!</h2>
-        <div class="welcome-body">${avatarImg(meAsUser(), 'lg')}<div><p>${c.tagline}. Brickverse is a free online universe where you can build places, make friends and play games made by other members.</p>
-        <p>${currencyHTML()}</p><a class="btn big" href="#/games">Play Now</a></div></div></section>${bonus}
-        <section class="box"><h3>Cool Places</h3><ol class="glist">${top.slice(0, 6).map(g => `<li><a href="#/game/${g.id}">${Art.thumb(g)}</a>
-          <div><a href="#/game/${g.id}"><b>${esc(g.name)}</b></a><br><small>by ${esc(user(g.creatorId).name)}</small><br><small><b data-playing="${g.id}">${fmt(Sim.playing(g.id))}</b> players online</small></div></li>`).join('')}</ol>
+      return `<div class="d-cols"><div class="d-side">
+        <section class="box welcome"><h3>Welcome, ${esc(me().name)}!</h3><div class="center">${avatarImg(meAsUser(), 'lg')}</div>
+          <p>${currencyHTML()}</p><p><a href="#/avatar">Change Character</a> · <a href="#/more">Settings</a></p></section>${bonus}
+        <section class="box"><h3>My Friends (${friends.length})</h3><div class="frow">${friends.slice(0, 9).map(friendTile).join('') || '<p class="muted">No friends yet.</p>'}</div><a href="#/people">All Friends »</a></section>
+        <section class="box news"><h3>Brickverse News</h3><ul><li><b>${S.era}:</b> ${eraNews()}</li><li>Never give your password to anyone!</li></ul></section>
+      </div><div class="d-main">
+        <section class="box intro"><h2>${esc(c.tagline)}</h2><p>Brickverse is a free online universe where you can build places, make friends and play games made by other members.</p><a class="btn big" href="#/games">Play Now</a></section>
+        <section class="box"><h3>Cool Places</h3><ol class="glist">${top.slice(0, 8).map(g => `<li><a href="#/game/${g.id}">${Art.thumb(g)}</a>
+          <div><a href="#/game/${g.id}"><b>${esc(g.name)}</b></a><br><small>by ${esc(user(g.creatorId).name)}</small><br><small><b data-playing="${g.id}">${fmt(Sim.playing(g.id))}</b> players online</small><br><small>${esc(g.desc)}</small></div></li>`).join('')}</ol>
           <a href="#/games">See all games »</a></section>
-        <section class="box"><h3>My Friends (${friends.length})</h3><div class="frow">${friends.slice(0, 8).map(friendTile).join('')}</div></section>
         <section class="box"><h3>Who's playing right now</h3>${feed}</section>
-        <section class="box news"><h3>Brickverse News</h3><ul><li><b>${S.era}:</b> ${eraNews()}</li><li>Remember: never give your password to anyone!</li></ul></section>`;
+      </div></div>`;
     }
     if (c.home === 'portal') {
-      return `<div class="portal"><section class="box me-card">${avatarImg(meAsUser(), 'lg')}<div><h2>Hi, ${esc(me().name)}</h2><p class="muted">"${esc(me().status)}"</p><p>${currencyHTML()}</p>
-        <a class="btn" href="#/avatar">Change Character</a></div></section>${bonus}
-        <section class="box"><h3>Best Friends</h3><div class="frow">${friends.slice(0, 6).map(friendTile).join('')}</div><a href="#/people">See all</a></section>
-        ${recent.length ? `<section class="box"><h3>Recently Played</h3><div class="hscroll">${recent.slice(0, 6).map(g => gameCard(g)).join('')}</div></section>` : ''}
-        <section class="box"><h3>Popular Games</h3><div class="grid2">${top.slice(0, 6).map(g => gameCard(g)).join('')}</div></section>
-        <section class="box"><h3>My Feed</h3>${feed}</section></div>`;
+      return `<div class="d-cols"><div class="d-side">
+        <section class="box me-card"><h3>${esc(me().name)}</h3><div class="center">${avatarImg(meAsUser(), 'lg')}</div><p class="muted center">"${esc(me().status)}"</p>
+          <p class="center">${currencyHTML()}</p><a class="btn" href="#/avatar">Change Character</a></section>${bonus}
+        <section class="box"><h3>Best Friends</h3><div class="frow">${friends.slice(0, 9).map(friendTile).join('')}</div><a href="#/people">See all</a></section>
+        <section class="box news"><h3>News</h3><p><b>${S.era}:</b> ${eraNews()}</p></section>
+      </div><div class="d-main">
+        ${recent.length ? `<section class="box"><h3>Recently Played</h3><div class="grid2">${recent.slice(0, 4).map(g => gameCard(g)).join('')}</div></section>` : ''}
+        <section class="box"><h3>Popular Games</h3><div class="grid2">${top.slice(0, 8).map(g => gameCard(g)).join('')}</div><a href="#/games">See all »</a></section>
+        <section class="box"><h3>My Feed</h3>${feed}</section>
+      </div></div>`;
     }
     if (c.home === 'dashboard') {
       return `<div class="dash"><div class="hello">${avatarImg(meAsUser(), 'md bust')}<h1>Hello, ${esc(me().name)}!</h1></div>${bonus}
@@ -175,7 +225,7 @@
   function eraNews() {
     return {
       2006: 'Brickverse opens its doors! Build your first place today.', 2008: 'Tickets are here: earn them every day you log in.',
-      2010: 'New: game passes and bigger servers.', 2012: 'Brickverse is now on tablets!', 2014: 'Brickverse comes to phones everywhere.',
+      2010: 'New: game passes and bigger servers.', 2012: 'Brickverse is now on tablets!', 2013: 'The Brickverse phone app is here!', 2014: 'Brickverse comes to phones everywhere.',
       2016: 'Brickverse VR is in testing.', 2018: 'Over 1 million creators and counting.', 2021: 'Spatial voice chat is rolling out.', 2024: 'Daily Picks are live.',
     }[S.era];
   }
@@ -216,11 +266,12 @@
     const fav = me().favorites.includes(g.id);
     const creator = user(g.creatorId);
     const recentJoins = Sim.feed().filter(e => e.gameId === g.id && e.type === 'join').slice(0, 6);
-    return `<div class="game-page"><div class="gp-thumb">${Art.thumb(g, { title: true })}</div>
+    return `<div class="game-page"><div class="gp-top"><div class="gp-thumb">${Art.thumb(g, { title: true })}</div><div class="gp-info">
       <h1>${esc(g.name)}</h1><p class="by">By <a href="#/user/${creator.id}">${esc(creator.name)}</a></p>
-      <button class="btn play" data-act="join" data-g="${g.id}">▶ Play</button>
+      <button class="btn play" data-act="join" data-g="${g.id}">${Icon('play')} Play</button>
       <div class="gp-actions"><button class="btn ghost" data-act="fav" data-g="${g.id}">${fav ? '★ Favorited' : '☆ Favorite'}</button>
         <div class="vote"><span>👍 ${g.likes}%</span><div class="bar"><i style="width:${g.likes}%"></i></div></div></div>
+      </div></div>
       <div class="tabs"><a class="${tab === 'about' ? 'on' : ''}" href="#/game/${g.id}?tab=about">About</a><a class="${tab === 'servers' ? 'on' : ''}" href="#/game/${g.id}?tab=servers">Servers</a></div>
       ${tab === 'about' ? `<p>${esc(g.desc)}</p>
         <dl class="stats"><div><dt>Playing</dt><dd data-playing="${g.id}">${fmt(Sim.playing(g.id))}</dd></div><div><dt>Visits</dt><dd>${fmt(g.visits)}</dd></div>
@@ -319,12 +370,12 @@
     if (name !== 'play') window.Play && Play.stop();
     document.body.classList.toggle('playing', name === 'play');
     closeDrawer();
+    if (name === 'play' && isLive()) { location.hash = '#/home'; return; }
     renderChrome();
     if (name === 'play') { $('#view').innerHTML = ''; Play.start(+parts[1], +parts[2] || null); return; }
-    if (name === 'play' && isLive()) { location.hash = '#/home'; return; }
     routeToken++;
     const v = views[name] || views.home;
-    $('#view').innerHTML = `<div class="page page-${name}">${v(parts, q)}</div>`;
+    $('#view').innerHTML = `<div class="page page-${name}">${v(parts, q)}</div>${footer()}`;
     window.scrollTo(0, 0);
     installBtn();
   }
@@ -338,6 +389,7 @@
   }
   const actions = {
     drawer: () => document.body.classList.toggle('drawer-open'),
+    back: () => { if (history.length > 1) history.back(); else location.hash = '#/home'; },
     join: el => joinGame(+el.dataset.g, +el.dataset.s || null),
     follow: el => {
       const st = Sim.state(+el.dataset.u);
@@ -451,12 +503,16 @@
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
   // ---------- boot ----------
-  $('#era-sheet').innerHTML = `<h3>Time Machine</h3><div class="era-grid">${ERAS.map(y => `<button data-act="era" data-y="${y}">${y}</button>`).join('')}</div>`;
+  $('#era-sheet').innerHTML = `<h3>Time Machine</h3><div class="era-grid">${ERAS.map(y => `<button data-act="era" data-y="${y}">${y}<small>${ERA_CONFIG[y].desktop ? 'Website' : 'Phone app'}</small></button>`).join('')}</div>`;
   Object.assign(App, { views, actions, render, renderChrome, gameCard, thumbHTML, feedItem, sortedGames, currencyHTML, avatarImg, closeDrawer, setEra,
     token: () => routeToken, playingOf, totalPlaying, eraList, presenceDot, friendTile });
   App.boot = () => {
     if (!isLive()) Sim.start(S.era);
     if (!location.hash) location.hash = '#/home';
     render();
+    // Launch splash: shown for phone-app eras, skipped for the desktop websites.
+    const sp = $('#splash');
+    if (cfg().desktop) sp.remove();
+    else setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 400); }, 900);
   };
 })();

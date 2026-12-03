@@ -24,7 +24,7 @@
     const freshness = age <= 1 ? 1.6 : age <= 4 ? 1.1 : age <= 8 ? 0.7 : 0.45;
     return g.pop * g.pop * freshness;
   }
-  function eraScale() { return { 2006: 0.03, 2008: 0.1, 2010: 0.3, 2012: 0.6, 2014: 1, 2016: 1.8, 2018: 3, 2021: 6, 2024: 9 }[era] || 1; }
+  function eraScale() { return { 2006: 0.03, 2008: 0.1, 2010: 0.3, 2012: 0.6, 2013: 0.8, 2014: 1, 2016: 1.8, 2018: 3, 2021: 6, 2024: 9 }[era] || 1; }
 
   function newServer(g) {
     const s = { id: serverSeq++, players: new Set(), max: g.maxPlayers, ping: 30 + Math.floor(r() * 120), created: Date.now() };
