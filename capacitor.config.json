@@ -1,0 +1,6 @@
+{
+  "appId": "com.brickverse.classic",
+  "appName": "Brickverse",
+  "webDir": "www",
+  "android": { "backgroundColor": "#111214" }
+}
