@@ -29,7 +29,8 @@
   const user = id => id === ME_ID ? meAsUser() : USERS.find(u => u.id === id);
   const game = id => GAMES.find(g => g.id === id);
   const cfg = () => ERA_CONFIG[S.era];
-  window.App = { user, game, me, save, esc, fmt, cfg, S: () => S, toast, go: h => { location.hash = h; } };
+  const isLive = () => S.source !== 'demo';
+  window.App = { user, game, me, save, esc, fmt, cfg, ago, isLive, S: () => S, toast, go: h => { location.hash = h; } };
 
   // ---------- small components ----------
   const avatarImg = (u, cls = '') => `<span class="avatar ${cls}">${Art.avatar(u, { bust: cls.includes('bust') })}</span>`;
@@ -40,14 +41,19 @@
     if (st.status === 'online') return 'Online';
     return 'Offline';
   }
+  function thumbHTML(g, opts = {}) {
+    if (g.live) return g.thumbUrl ? `<img class="thumb" src="${esc(g.thumbUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<div class="thumb ph"></div>';
+    return Art.thumb(g, opts);
+  }
   function gameCard(g, variant = '') {
     return `<a class="gcard ${variant}" href="#/game/${g.id}">
-      <div class="gthumb">${Art.thumb(g, { title: variant === 'big' })}</div>
+      <div class="gthumb">${thumbHTML(g, { title: variant === 'big' })}</div>
       <div class="gname">${esc(g.name)}</div>
-      <div class="gmeta"><span class="likes">👍 ${g.likes}%</span> <span class="playing"><b data-playing="${g.id}">${fmt(Sim.playing(g.id))}</b> playing</span></div>
+      <div class="gmeta"><span class="likes">👍 ${g.likes}%</span> <span class="playing"><b data-playing="${g.id}">${fmt(playingOf(g))}</b> playing</span></div>
     </a>`;
   }
   const currencyHTML = () => {
+    if (isLive()) return '';
     const c = cfg().currency;
     return `<span class="cur tokens" title="${c[0]}">◆ <b data-live="tokens">${fmt(me().tokens)}</b></span>` +
       (c[1] ? `<span class="cur tickets" title="${c[1]}">✦ <b data-live="tickets">${fmt(me().tickets)}</b></span>` : '');
@@ -60,9 +66,12 @@
       : ev.type === 'online' ? 'came online' : 'went offline';
     return `<li class="feed-${ev.type}">${avatarImg(u, 'xs bust')}<span><a href="#/user/${u.id}">${esc(u.name)}</a> ${verb}</span><time>${ago(ev.t)}</time></li>`;
   }
+  const playingOf = g => g.live ? (g.playing || 0) : Sim.playing(g.id);
+  const eraList = () => isLive() ? Live.eraGames(S.era) : Sim.eraGames();
+  const totalPlaying = () => eraList().reduce((a, g) => a + playingOf(g), 0);
   const sortedGames = (by = 'popular') => {
-    const list = Sim.eraGames().slice();
-    if (by === 'popular') list.sort((a, b) => Sim.playing(b.id) - Sim.playing(a.id));
+    const list = eraList().slice();
+    if (by === 'popular') list.sort((a, b) => playingOf(b) - playingOf(a));
     if (by === 'rated') list.sort((a, b) => b.likes - a.likes);
     if (by === 'new') list.sort((a, b) => b.year - a.year || b.id - a.id);
     if (by === 'visits') list.sort((a, b) => b.visits - a.visits);
@@ -93,7 +102,7 @@
     document.documentElement.dataset.nav = c.nav;
     const route = currentRoute()[0] || 'home';
     const links = navLinks();
-    const logo = `<a class="logo" href="#/home" aria-label="Brickverse home"><span class="logo-mark"></span><span class="logo-text">Brickverse</span></a>`;
+    const logo = `<a class="logo" href="#/home" aria-label="Brickverse home"><span class="logo-mark"></span><span class="logo-text">Brickverse</span>${isLive() ? '<span class="live-badge">LIVE</span>' : ''}</a>`;
     let html = '';
     if (c.nav === 'top') {
       html = `<header class="hdr"><div class="hdr-row">${logo}<div class="hdr-user">${currencyHTML()}</div></div>
@@ -176,14 +185,14 @@
     let list = sortedGames(sort);
     if (term) list = list.filter(g => g.name.toLowerCase().includes(term) || g.genre.toLowerCase().includes(term));
     if (genre) list = list.filter(g => g.genre === genre);
-    const genres = [...new Set(Sim.eraGames().map(g => g.genre))].sort();
+    const genres = [...new Set(eraList().map(g => g.genre))].sort();
     const tabs = [['popular', 'Popular'], ['rated', 'Top Rated'], ['new', 'Newest'], ['visits', 'Most Visited']];
     return `<h1 class="page-h">${cfg().games}</h1>
       <form class="search" data-form="games"><input name="q" placeholder="Search games" value="${esc(term)}"><button class="btn">Search</button></form>
       <div class="tabs">${tabs.map(([k, l]) => `<a class="${k === sort ? 'on' : ''}" href="#/games?sort=${k}${genre ? '&genre=' + genre : ''}">${l}</a>`).join('')}</div>
       <div class="chips"><a class="${!genre ? 'on' : ''}" href="#/games?sort=${sort}">All</a>${genres.map(x => `<a class="${x === genre ? 'on' : ''}" href="#/games?sort=${sort}&genre=${encodeURIComponent(x)}">${x}</a>`).join('')}</div>
-      <p class="muted"><b data-live="total">${fmt(Sim.totalPlaying())}</b> people playing right now</p>
-      <div class="grid2">${list.map(g => gameCard(g)).join('') || '<p>No games found.</p>'}</div>`;
+      <p class="muted"><b data-live="total">${fmt(totalPlaying())}</b> people playing right now${isLive() ? ' (live from Roblox)' : ''}</p>
+      <div class="grid2">${list.map(g => gameCard(g)).join('') || `<p>No games found${isLive() ? ` that already existed in ${S.era}` : ''}.</p>`}</div>`;
   };
 
   function serversHTML(g) {
@@ -302,6 +311,7 @@
     const [path, qs] = location.hash.replace(/^#\/?/, '').split('?');
     return [...path.split('/'), new URLSearchParams(qs || '')];
   }
+  let routeToken = 0;
   function render() {
     const parts = currentRoute();
     const q = parts.pop();
@@ -311,6 +321,8 @@
     closeDrawer();
     renderChrome();
     if (name === 'play') { $('#view').innerHTML = ''; Play.start(+parts[1], +parts[2] || null); return; }
+    if (name === 'play' && isLive()) { location.hash = '#/home'; return; }
+    routeToken++;
     const v = views[name] || views.home;
     $('#view').innerHTML = `<div class="page page-${name}">${v(parts, q)}</div>`;
     window.scrollTo(0, 0);
@@ -390,7 +402,7 @@
   function setEra(y) {
     S.era = y; save();
     $('#era-sheet').classList.remove('open');
-    Sim.start(y);
+    if (!isLive()) Sim.start(y);
     toast(`Welcome to ${y}!`);
     if (/^#\/(game|user)\//.test(location.hash) || location.hash.startsWith('#/play')) location.hash = '#/home'; else render();
   }
@@ -440,7 +452,11 @@
 
   // ---------- boot ----------
   $('#era-sheet').innerHTML = `<h3>Time Machine</h3><div class="era-grid">${ERAS.map(y => `<button data-act="era" data-y="${y}">${y}</button>`).join('')}</div>`;
-  Sim.start(S.era);
-  if (!location.hash) location.hash = '#/home';
-  render();
+  Object.assign(App, { views, actions, render, renderChrome, gameCard, thumbHTML, feedItem, sortedGames, currencyHTML, avatarImg, closeDrawer, setEra,
+    token: () => routeToken, playingOf, totalPlaying, eraList, presenceDot, friendTile });
+  App.boot = () => {
+    if (!isLive()) Sim.start(S.era);
+    if (!location.hash) location.hash = '#/home';
+    render();
+  };
 })();

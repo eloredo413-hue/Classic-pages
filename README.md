@@ -7,25 +7,37 @@ flat design, dark mode and soft modern. Each era also has its own navigation (to
 bottom tab bar), home page layout and features. Games and members that didn't exist yet in a
 year are hidden.
 
-Brickverse is an original project. Its name, logo, games, characters and art are all made up and drawn
-in code. It is not affiliated with any real platform.
+## Two modes
 
-## What works
+**Live (default): real Roblox data** from Roblox's public web APIs. It's read-only and needs no login.
+- Real games with their real thumbnails, live player counts (refreshed every 30 s), likes, visits and
+  descriptions, drawn from Roblox's own Top Playing / Trending / Up-and-Coming / Fun with Friends lists.
+- The year button filters by each game's **real creation date**, so 2010 shows only games that existed in 2010.
+- **Servers tab**: real public servers with player counts, ping and FPS. **Join** / **Play** open
+  that exact server in the Roblox app (`roblox.com/games/start?placeId=…&gameInstanceId=…`).
+- **People**: search any real player, see their avatar, followers and what they're wearing, and
+  **follow** them. The app checks followed players' status every 20 s. When one joins a game you get a
+  pop-up and a feed entry, with **Join** if they share their game (Roblox privacy settings decide that).
+- **Catalog**: real items with images, prices and creators, limited to items released by the
+  selected year. Buying happens on Roblox.
+- **Avatar**: type your Roblox username (no password) to show your real avatar and the items you're wearing.
 
-- **Live world simulation**: about 400 simulated members come online, go offline, and join, leave or
-  hop between game servers every couple of seconds. Player counts, presence dots and feeds update live.
-- **Game pages** with a live **server list**: players in each server, fullness, ping, friends in a
-  server, and a **Join** button for that exact server.
-- **Joining a game**: a loading screen, then a playable top-down place. You get a touch joystick, a
-  jump button, chat with bubbles, and NPCs that wander, talk and answer you. People **join and leave
-  your server in real time**, and the player list lets you add them as friends.
-- **Friends**: presence (online, or which game they're in), **Join friend** to follow them into
-  their server, friend requests, and pop-up alerts like "X joined Y [Join]".
-- **People search**, profiles and creations.
-- **Catalog / Marketplace** with currency (Tokens, plus Tickets in the early eras), a daily bonus, and
-  Tokens earned while playing.
-- **Avatar editor**: body colours, hats and clothes you own.
-- Settings: username, status, era, reset. Everything is saved on the device.
+Limits of the public APIs: Roblox no longer shares who is inside each server, and friend lists need
+a login, so the app uses "following" instead. Player counts are today's numbers, not historical ones.
+
+In the **Android app**, requests go straight to roblox.com through Capacitor's native HTTP. In a
+**web browser**, they go through `roproxy.com`, a community mirror that adds the CORS headers browsers
+need. That mirror blocks server lists, so server lists only appear in the app.
+
+**Offline demo**: a fully simulated world (made-up games and members, players joining and
+leaving servers, friends, a playable demo place, and a catalog with play currency). Switch modes in
+Settings.
+
+Brickverse is an unofficial fan project and is not affiliated with Roblox. It uses its own name,
+logo and page design. Game, avatar and item images are loaded live from Roblox and are not bundled
+in the app.
+
+## Features in Demo mode
 
 ## Run it
 
@@ -64,7 +76,9 @@ www/js/data.js            eras, games, members, catalog (seeded and procedural)
 www/js/sim.js             live presence and server simulation
 www/js/art.js             procedural SVG avatars and thumbnails
 www/js/app.js             router, era-specific pages, actions
-www/js/play.js            in-game client (canvas, joystick, chat)
+www/js/play.js            demo in-game client (canvas, joystick, chat)
+www/js/live.js            Roblox public API client
+www/js/liveviews.js       Live-mode pages, following + presence polling
 www/css/base.css          shared mobile layout
 www/css/eras.css          one theme per era
 www/sw.js, manifest       PWA / offline

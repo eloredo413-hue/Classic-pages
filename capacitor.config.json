@@ -2,5 +2,6 @@
   "appId": "com.brickverse.classic",
   "appName": "Brickverse",
   "webDir": "www",
-  "android": { "backgroundColor": "#111214" }
+  "android": { "backgroundColor": "#111214" },
+  "plugins": { "CapacitorHttp": { "enabled": true } }
 }

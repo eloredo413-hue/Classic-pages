@@ -178,3 +178,22 @@ body.playing #view { padding: 0; max-width: none; }
 .joy { position: absolute; left: 24px; bottom: calc(24px + env(safe-area-inset-bottom)); width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,.15); border: 2px solid rgba(255,255,255,.35); display: flex; align-items: center; justify-content: center; touch-action: none; }
 .joy i { width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.55); }
 .jump { position: absolute; right: 28px; bottom: calc(36px + env(safe-area-inset-bottom)); width: 80px; height: 80px; border-radius: 50%; border: 2px solid rgba(255,255,255,.5); background: rgba(255,255,255,.2); color: #fff; font-size: 2rem; }
+
+/* live mode */
+.live-badge { font-size: .55rem; font-weight: 800; letter-spacing: .5px; background: #e5243b; color: #fff; border-radius: 4px; padding: 1px 5px; margin-left: 4px; align-self: center; }
+img.thumb { object-fit: cover; }
+.thumb.ph, .ph { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, var(--line), var(--card), var(--line)); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar.xl img, .avatar.lg img { object-fit: contain; }
+.spinner.dark { border-color: var(--line); border-top-color: var(--fg); margin: 24px auto; }
+.center { text-align: center; }
+.small { font-size: .78rem; }
+.item .ithumb { width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--bg); border-radius: calc(var(--radius) / 2); }
+.item .price { font-weight: 700; font-size: .8rem; color: #1d8f3a; }
+.pip { width: 7px; height: 7px; border-radius: 2px; background: var(--play); }
+.era-grid.two { grid-template-columns: 1fr 1fr; }
+.desc, .about { white-space: normal; word-break: break-word; max-height: 14em; overflow: auto; }
+.about { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; }
+.feed li .btn { flex: none; }
+.hscroll > p { width: auto !important; flex: 1 1 100% !important; margin: 0; }

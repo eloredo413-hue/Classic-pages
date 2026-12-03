@@ -142,6 +142,7 @@
       clearInterval(timer);
       timer = setInterval(tick, 1600);
     },
+    stop() { clearInterval(timer); },
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     eraGames,
     feed: () => feed.filter(e => e.type !== 'tick'),
