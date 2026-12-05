@@ -19,6 +19,9 @@ local new = UI.new
 local Remotes = ReplicatedStorage:WaitForChild("ClassicRemotes")
 local ApiRemote = Remotes:WaitForChild("Api")
 
+---------------------------------------------------------------- phone held upright, like the app
+pcall(function() player:WaitForChild("PlayerGui").ScreenOrientation = Enum.ScreenOrientation.Portrait end)
+
 ---------------------------------------------------------------- Roblox UI we don't need
 pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, false) end)
 task.spawn(function()
@@ -216,7 +219,8 @@ local function bottomLift()
 	local safe = f.AbsolutePosition.Y + f.AbsoluteSize.Y + GuiService:GetGuiInset().Y
 	probe:Destroy()
 	local lift = math.clamp(math.floor(full - safe), 0, 64)
-	if lift == 0 and game:GetService("UserInputService").TouchEnabled then lift = 40 end
+	-- Android's buttons sit below the screen only when the phone is upright
+	if lift == 0 and game:GetService("UserInputService").TouchEnabled and gui.AbsoluteSize.Y > gui.AbsoluteSize.X then lift = 40 end
 	return lift
 end
 

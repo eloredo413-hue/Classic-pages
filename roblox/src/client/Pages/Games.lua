@@ -256,7 +256,7 @@ P.home = {
 local function versionOptions(App)
 	local opts = { { "all", "All Versions" } }
 	for _, v in ipairs(Theme.Versions) do
-		table.insert(opts, { v.key, v.label })
+		table.insert(opts, { v.key, "Made by " .. v.label })
 		if v.key == App.state.version then break end
 	end
 	return opts
@@ -304,7 +304,7 @@ P.games = {
 			local function keep(list)
 				local out = {}
 				for _, g in ipairs(list) do
-					if (genre == "All" or g.genre == genre) and (ver == "all" or Theme.inPeriod(g.created, ver)) then table.insert(out, g) end
+					if (genre == "All" or g.genre == genre) and (ver == "all" or Theme.existedBy(g.created, ver)) then table.insert(out, g) end
 				end
 				return out
 			end
@@ -341,7 +341,7 @@ P.gamelist = {
 			else
 				list = {}
 				for _, g in ipairs(listFor(App, params.sort or "popular")) do
-					if (not params.genre or params.genre == "All" or g.genre == params.genre) and (not params.ver or params.ver == "all" or Theme.inPeriod(g.created, params.ver)) then
+					if (not params.genre or params.genre == "All" or g.genre == params.genre) and (not params.ver or params.ver == "all" or Theme.existedBy(g.created, params.ver)) then
 						table.insert(list, g)
 					end
 				end

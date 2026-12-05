@@ -120,6 +120,10 @@ local KEYWORDS = {
 	"adventure", "survival", "sword fight", "building", "natural disaster", "murder mystery", "prison", "hide and seek",
 	"pizza", "theme park", "zombie", "military", "parkour", "cafe", "school", "superhero", "pirate", "space",
 	"fps", "minigames", "escape", "work at", "elevator", "disaster", "ninja", "wild west", "island", "battle",
+	-- older styles of game, so the early site versions have more to show
+	"paintball", "capture the flag", "brickbattle", "laser tag", "sword", "crossroads", "happy home", "build to survive",
+	"speed run", "plane crazy", "car crushers", "lumber", "mining", "base wars", "rocket", "trade", "1x1x1x1", "gun",
+	"glass bridge", "cops and robbers", "hotel", "restaurant", "ski", "airport", "zombie rush", "doomspire", "retro",
 }
 local pool = { ids = {}, t = -1e9, busy = false }
 local sortList = {}
@@ -157,17 +161,23 @@ local function refreshPool()
 		local left = #KEYWORDS
 		for _, kw in ipairs(KEYWORDS) do
 			task.spawn(function()
-				local okQ, d = pcall(api, "apis", "/search-api/omni-search?searchQuery=" .. HttpService:UrlEncode(kw) .. "&sessionId=" .. sessionId .. "&pageType=all", 3600)
-				if okQ then
+				local tok
+				for _ = 1, 2 do -- two pages per word: older games are often further down
+					local path = "/search-api/omni-search?searchQuery=" .. HttpService:UrlEncode(kw) .. "&sessionId=" .. sessionId .. "&pageType=all"
+					if tok then path = path .. "&pageToken=" .. HttpService:UrlEncode(tok) end
+					local okQ, d = pcall(api, "apis", path, 3600)
+					if not okQ then break end
 					for _, grp in ipairs(d.searchResults or {}) do
 						for _, x in ipairs(grp.contents or {}) do add(noteGame(x)) end
 					end
+					tok = d.nextPageToken
+					if type(tok) ~= "string" or tok == "" then break end
 				end
 				left = left - 1
 			end)
 		end
 		local waited = 0
-		while left > 0 and waited < 40 do task.wait(0.25) waited = waited + 0.25 end
+		while left > 0 and waited < 60 do task.wait(0.25) waited = waited + 0.25 end
 		loadDetails(ids)
 		pool.ids = ids
 		pool.t = os.clock()

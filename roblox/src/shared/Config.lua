@@ -7,7 +7,7 @@ local Config = {}
 Config.HubName = "Classic Hub"
 
 -- Shown on the launch screen and in Settings so you can tell which update you are playing.
-Config.Build = "Update 8"
+Config.Build = "Update 9"
 
 -- Your own logo (an uploaded image's asset id, e.g. 1234567890). 0 = the built-in "C" mark.
 Config.LogoImage = 0
