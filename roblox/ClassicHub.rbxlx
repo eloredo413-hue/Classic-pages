@@ -1,7 +1,7 @@
 <roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
-<Item class="Workspace" referent="RBX7"><Properties><string name="Name">Workspace</string></Properties><Item class="Part" referent="RBX5"><Properties><string name="Name">Baseplate</string><bool name="Anchored">true</bool><bool name="Locked">true</bool><CoordinateFrame name="CFrame"><X>0</X><Y>-10</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>512</X><Y>20</Y><Z>512</Z></Vector3><Color3uint8 name="Color3uint8">4284177769</Color3uint8></Properties></Item><Item class="SpawnLocation" referent="RBX6"><Properties><string name="Name">SpawnLocation</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>12</X><Y>1</Y><Z>12</Z></Vector3><Color3uint8 name="Color3uint8">4288914085</Color3uint8></Properties></Item></Item>
-<Item class="Lighting" referent="RBX8"><Properties><string name="Name">Lighting</string></Properties></Item>
-<Item class="ReplicatedStorage" referent="RBX13"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX12"><Properties><string name="Name">ClassicShared</string></Properties><Item class="ModuleScript" referent="RBX9"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Classic Hub: settings you can change.
+<Item class="Workspace" referent="RBX1"><Properties><string name="Name">Workspace</string></Properties><Item class="Part" referent="RBX2"><Properties><string name="Name">Baseplate</string><bool name="Anchored">true</bool><bool name="Locked">true</bool><CoordinateFrame name="CFrame"><X>0</X><Y>-10</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>512</X><Y>20</Y><Z>512</Z></Vector3><Color3uint8 name="Color3uint8">4284177769</Color3uint8></Properties></Item><Item class="SpawnLocation" referent="RBX3"><Properties><string name="Name">SpawnLocation</string><bool name="Anchored">true</bool><bool name="Locked">true</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>12</X><Y>1</Y><Z>12</Z></Vector3><Color3uint8 name="Color3uint8">4288914085</Color3uint8></Properties></Item></Item>
+<Item class="Lighting" referent="RBX4"><Properties><string name="Name">Lighting</string></Properties></Item>
+<Item class="ReplicatedStorage" referent="RBX5"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX6"><Properties><string name="Name">ClassicShared</string></Properties><Item class="ModuleScript" referent="RBX7"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Classic Hub: settings you can change.
 -- Everything here is optional; the hub works with the defaults.
 
 local Config = {}
@@ -41,7 +41,7 @@ Config.HubBadges = {
 Config.ApiHost = "roproxy.com"
 
 return Config
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX10"><Properties><string name="Name">Theme</string><ProtectedString name="Source"><![CDATA[-- Classic Hub: site versions (Early 2013 ... Late 2017), UI shells and their looks.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX8"><Properties><string name="Name">Theme</string><ProtectedString name="Source"><![CDATA[-- Classic Hub: site versions (Early 2013 ... Late 2017), UI shells and their looks.
 
 local Theme = {}
 
@@ -188,7 +188,7 @@ Theme.Xbox = {
 }
 
 return Theme
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX11"><Properties><string name="Name">Icons</string><ProtectedString name="Source"><![CDATA[-- Classic Hub: icons.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX9"><Properties><string name="Name">Icons</string><ProtectedString name="Source"><![CDATA[-- Classic Hub: icons.
 -- With Config.IconSheet set, icons come from one uploaded sprite sheet of Material Design
 -- icons (assets/icons-sheet.png, 10 x 10 cells of 96 px, white). Otherwise emoji are used.
 -- The order of LIST must match tools/make-icons.js.
@@ -248,7 +248,7 @@ end
 
 return Icons
 ]]></ProtectedString></Properties></Item></Item></Item>
-<Item class="ServerScriptService" referent="RBX15"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX14"><Properties><string name="Name">ClassicServer</string><ProtectedString name="Source"><![CDATA[-- Classic Hub: server.
+<Item class="ServerScriptService" referent="RBX10"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX11"><Properties><string name="Name">ClassicServer</string><ProtectedString name="Source"><![CDATA[-- Classic Hub: server.
 -- Loads real game, user and group data from Roblox's public web APIs, saves each player's
 -- settings, applies avatar changes and teleports players to real games.
 -- Needs: Game Settings > Security > "Allow HTTP Requests" and "Allow Third Party Teleports".
@@ -673,7 +673,7 @@ task.spawn(function()
 	for _, s in ipairs(SORT_IDS) do pcall(getSort, s) end
 end)
 ]]></ProtectedString></Properties></Item></Item>
-<Item class="StarterPlayer" referent="RBX20"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX19"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX18"><Properties><string name="Name">ClassicClient</string><ProtectedString name="Source"><![CDATA[-- Classic Hub: client app shell.
+<Item class="StarterPlayer" referent="RBX12"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX13"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX14"><Properties><string name="Name">ClassicClient</string><ProtectedString name="Source"><![CDATA[-- Classic Hub: client app shell.
 -- Builds the phone-app style interface (2013-2017 site versions; iOS, Android or Xbox shell),
 -- routes between pages and talks to the server.
 
@@ -1105,7 +1105,7 @@ Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(functio
 end)
 
 _G.ClassicHub = App
-]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX16"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- Classic Hub: small UI toolkit (instances from tables, themed widgets).
+]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX15"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- Classic Hub: small UI toolkit (instances from tables, themed widgets).
 
 local TweenService = game:GetService("TweenService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("ClassicShared")
@@ -1388,7 +1388,7 @@ function UI.thumb(kind, id, size)
 end
 
 return UI
-]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX17"><Properties><string name="Name">Pages</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Avatar</string><ProtectedString name="Source"><![CDATA[-- Classic Hub pages: Avatar editor, Catalog, catalog item, Inventory.
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX16"><Properties><string name="Name">Pages</string></Properties><Item class="ModuleScript" referent="RBX17"><Properties><string name="Name">Avatar</string><ProtectedString name="Source"><![CDATA[-- Classic Hub pages: Avatar editor, Catalog, catalog item, Inventory.
 -- Uses Roblox's AvatarEditorService: real catalog search, your real inventory (after you allow it),
 -- try-on in the hub, and "Save" through Roblox's own confirmation prompt.
 
@@ -1974,7 +1974,7 @@ P.inventory = {
 }
 
 return P
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX2"><Properties><string name="Name">Games</string><ProtectedString name="Source"><![CDATA[-- Classic Hub pages: Home, Games, a game's page, See All lists and Search.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX18"><Properties><string name="Name">Games</string><ProtectedString name="Source"><![CDATA[-- Classic Hub pages: Home, Games, a game's page, See All lists and Search.
 
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -2524,7 +2524,7 @@ P.search = {
 }
 
 return P
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX3"><Properties><string name="Name">More</string><ProtectedString name="Source"><![CDATA[-- Classic Hub pages: More, Settings, Rules, Promocodes, Builders Club, and the Xbox shell.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX19"><Properties><string name="Name">More</string><ProtectedString name="Source"><![CDATA[-- Classic Hub pages: More, Settings, Rules, Promocodes, Builders Club, and the Xbox shell.
 
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -2818,7 +2818,7 @@ P.xbox = {
 }
 
 return P
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX4"><Properties><string name="Name">Social</string><ProtectedString name="Source"><![CDATA[-- Classic Hub pages: Friends, Profile, Groups, a group's page.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX20"><Properties><string name="Name">Social</string><ProtectedString name="Source"><![CDATA[-- Classic Hub pages: Friends, Profile, Groups, a group's page.
 
 local Players = game:GetService("Players")
 local GroupService = game:GetService("GroupService")
