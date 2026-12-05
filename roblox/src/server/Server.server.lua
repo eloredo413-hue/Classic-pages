@@ -53,7 +53,6 @@ end
 ---------------------------------------------------------------- games
 local games = {}      -- universeId -> game table
 local sorts = {}      -- sortId -> { t, ids }
-local SORT_IDS = { "top-playing-now", "top-trending", "up-and-coming", "fun-with-friends", "top-revisited" }
 local sessionId = HttpService:GenerateGUID(false)
 
 local function loadDetails(ids)
@@ -62,7 +61,9 @@ local function loadDetails(ids)
 		local g = games[id]
 		if not g or not g.created then table.insert(need, id) end
 	end
-	for _, part in ipairs(chunks(need, 50)) do
+	local parts = chunks(need, 50)
+	local left = #parts
+	for _, part in ipairs(parts) do task.spawn(function()
 		local list = table.concat(part, ",")
 		local okD, d = pcall(api, "games", "/v1/games?universeIds=" .. list, 600)
 		if okD and d.data then
@@ -92,38 +93,118 @@ local function loadDetails(ids)
 				if g then g.up = x.upVotes or 0 g.down = x.downVotes or 0 end
 			end
 		end
+		left = left - 1
+	end) end
+	local waited = 0
+	while left > 0 and waited < 60 do task.wait(0.2) waited = waited + 0.2 end
+end
+
+-- Remember what a list/search entry tells us about a game.
+local function noteGame(x)
+	local id = x.universeId
+	if not id then return nil end
+	local g = games[id] or { id = id }
+	g.placeId = x.rootPlaceId or g.placeId
+	g.name = x.name or g.name
+	g.playing = x.playerCount or g.playing or 0
+	g.up = x.totalUpVotes or g.up or 0
+	g.down = x.totalDownVotes or g.down or 0
+	games[id] = g
+	return id
+end
+
+-- The big pool: every game list Roblox's explore pages offer, plus searches that also find
+-- older games. Refreshed every 15 minutes.
+local KEYWORDS = {
+	"classic", "obby", "tycoon", "roleplay", "simulator", "hangout", "horror", "fighting", "racing", "town and city",
+	"adventure", "survival", "sword fight", "building", "natural disaster", "murder mystery", "prison", "hide and seek",
+	"pizza", "theme park", "zombie", "military", "parkour", "cafe", "school", "superhero", "pirate", "space",
+	"fps", "minigames", "escape", "work at", "elevator", "disaster", "ninja", "wild west", "island", "battle",
+}
+local pool = { ids = {}, t = -1e9, busy = false }
+local sortList = {}
+
+local function refreshPool()
+	if pool.busy then
+		while pool.busy do task.wait(0.5) end
+		return
 	end
+	pool.busy = true
+	local ok, err = pcall(function()
+		local ids, seen = {}, {}
+		local function add(id) if id and not seen[id] then seen[id] = true table.insert(ids, id) end end
+		local token, newSorts = nil, {}
+		for _ = 1, 6 do
+			local path = "/explore-api/v1/get-sorts?sessionId=" .. sessionId .. "&device=phone&country=all"
+			if token then path = path .. "&sortsPageToken=" .. HttpService:UrlEncode(token) end
+			local okS, d = pcall(api, "apis", path, 900)
+			if not okS then break end
+			for _, srt in ipairs(d.sorts or {}) do
+				if srt.contentType == "Games" and srt.games and #srt.games > 0 then
+					local list = {}
+					for _, x in ipairs(srt.games) do
+						local id = noteGame(x)
+						if id then table.insert(list, id) add(id) end
+					end
+					sorts[srt.sortId] = { t = os.clock(), ids = list }
+					table.insert(newSorts, { id = srt.sortId, name = srt.sortDisplayName or srt.sortId })
+				end
+			end
+			token = d.nextSortsPageToken
+			if not token or token == "" then break end
+		end
+		if #newSorts > 0 then sortList = newSorts end
+		local left = #KEYWORDS
+		for _, kw in ipairs(KEYWORDS) do
+			task.spawn(function()
+				local okQ, d = pcall(api, "apis", "/search-api/omni-search?searchQuery=" .. HttpService:UrlEncode(kw) .. "&sessionId=" .. sessionId .. "&pageType=all", 3600)
+				if okQ then
+					for _, grp in ipairs(d.searchResults or {}) do
+						for _, x in ipairs(grp.contents or {}) do add(noteGame(x)) end
+					end
+				end
+				left = left - 1
+			end)
+		end
+		local waited = 0
+		while left > 0 and waited < 40 do task.wait(0.25) waited = waited + 0.25 end
+		loadDetails(ids)
+		pool.ids = ids
+		pool.t = os.clock()
+	end)
+	pool.busy = false
+	if not ok then warn("[ClassicHub] pool:", err) end
+end
+
+local function ensurePool()
+	if os.clock() - pool.t > 900 or #pool.ids == 0 then refreshPool() end
 end
 
 local function getSort(sortId)
+	ensurePool()
 	local s = sorts[sortId]
-	if s and os.clock() - s.t < 120 then return s.ids end
-	local ok, d = pcall(api, "apis", "/explore-api/v1/get-sort-content?sessionId=" .. sessionId .. "&sortId=" .. sortId .. "&device=phone&country=all", 120)
+	if s then return s.ids end
+	local ok, d = pcall(api, "apis", "/explore-api/v1/get-sort-content?sessionId=" .. sessionId .. "&sortId=" .. HttpService:UrlEncode(sortId) .. "&device=phone&country=all", 300)
 	local ids = {}
 	if ok and d.games then
-		for _, x in ipairs(d.games) do
-			local g = games[x.universeId] or { id = x.universeId }
-			g.placeId = x.rootPlaceId
-			g.name = x.name
-			g.playing = x.playerCount or 0
-			g.up = x.totalUpVotes or g.up or 0
-			g.down = x.totalDownVotes or g.down or 0
-			games[x.universeId] = g
-			table.insert(ids, x.universeId)
-		end
-	elseif s then
-		return s.ids
+		for _, x in ipairs(d.games) do table.insert(ids, noteGame(x)) end
 	end
 	loadDetails(ids)
 	sorts[sortId] = { t = os.clock(), ids = ids }
 	return ids
 end
 
+-- What the client needs for lists (no long descriptions).
+local function slim(g)
+	return { id = g.id, placeId = g.placeId, name = g.name, playing = g.playing, up = g.up, down = g.down, created = g.created,
+		creator = g.creator, creatorType = g.creatorType, creatorId = g.creatorId, visits = g.visits, favs = g.favs, genre = g.genre }
+end
+
 local function pack(ids)
 	local out = {}
 	for _, id in ipairs(ids) do
 		local g = games[id]
-		if g and g.created then table.insert(out, g) end
+		if g and g.created then table.insert(out, slim(g)) end
 	end
 	return out
 end
@@ -186,7 +267,7 @@ game:BindToClose(function()
 	for plr in pairs(profiles) do saveProfile(plr) end
 end)
 
-local SAVE_KEYS = { version = "string", shell = "string", status = "string", music = "boolean", track = "number", showNewer = "boolean" }
+local SAVE_KEYS = { bottomLift = "string", version = "string", shell = "string", status = "string", music = "boolean", track = "number", showNewer = "boolean" }
 
 ---------------------------------------------------------------- avatar
 local DESC_STRINGS = { "HatAccessory", "HairAccessory", "FaceAccessory", "NeckAccessory", "ShouldersAccessory", "FrontAccessory", "BackAccessory", "WaistAccessory" }
@@ -236,19 +317,35 @@ function A.save(plr, key, value)
 end
 
 function A.sort(plr, sortId)
-	if not table.find(SORT_IDS, sortId) then sortId = "top-playing-now" end
-	return pack(getSort(sortId))
+	return pack(getSort(tostring(sortId or "top-playing-now")))
 end
 
--- Every game we know of (all sorts merged), for "Most Visited", "Top Rated" and search.
+-- Every game in the pool, for the Games filters, sorting and "Most Visited" / "Newest" / "Oldest".
 function A.allGames(plr)
-	local seen, ids = {}, {}
-	for _, s in ipairs(SORT_IDS) do
-		for _, id in ipairs(getSort(s)) do
-			if not seen[id] then seen[id] = true table.insert(ids, id) end
+	ensurePool()
+	return pack(pool.ids)
+end
+
+function A.sortList(plr)
+	ensurePool()
+	return sortList
+end
+
+-- Search all of Roblox (one page per call; pass back the token for more).
+function A.searchGames(plr, query, token)
+	query = tostring(query or ""):sub(1, 60)
+	local path = "/search-api/omni-search?searchQuery=" .. HttpService:UrlEncode(query) .. "&sessionId=" .. sessionId .. "&pageType=all"
+	if type(token) == "string" and token ~= "" then path = path .. "&pageToken=" .. HttpService:UrlEncode(token) end
+	local d = api("apis", path, 300)
+	local ids = {}
+	for _, grp in ipairs(d.searchResults or {}) do
+		for _, x in ipairs(grp.contents or {}) do
+			local id = noteGame(x)
+			if id then table.insert(ids, id) end
 		end
 	end
-	return pack(ids)
+	loadDetails(ids)
+	return pack(ids), d.nextPageToken
 end
 
 function A.game(plr, universeId)
@@ -418,7 +515,5 @@ Api.OnServerInvoke = function(plr, action, ...)
 	return { ok = true, v = res[2], v2 = res[3] }
 end
 
--- Warm up the game lists so the first Home page is quick.
-task.spawn(function()
-	for _, s in ipairs(SORT_IDS) do pcall(getSort, s) end
-end)
+-- Warm up the game pool so the first Home page is quick.
+task.spawn(ensurePool)

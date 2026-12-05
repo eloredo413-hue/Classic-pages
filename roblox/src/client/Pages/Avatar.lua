@@ -422,10 +422,17 @@ P.avatar = {
 
 ---------------------------------------------------------------- Catalog
 local CAT_OPTIONS = {
-	{ "featured", "Featured" }, { "hats", "Hats" }, { "hair", "Hair" }, { "faces", "Faces" }, { "faceacc", "Face Accessories" },
-	{ "shirts", "Shirts" }, { "pants", "Pants" }, { "tshirts", "T-Shirts" }, { "heads", "Heads" }, { "neck", "Neck" },
-	{ "shoulder", "Shoulder" }, { "front", "Front" }, { "back", "Back" }, { "waist", "Waist" },
+	{ "featured", "Featured" }, { "allacc", "All Accessories" }, { "hats", "Hats" }, { "hair", "Hair" }, { "faces", "Faces" },
+	{ "faceacc", "Face Accessories" }, { "neck", "Neck" }, { "shoulder", "Shoulder" }, { "front", "Front" }, { "back", "Back" },
+	{ "waist", "Waist" }, { "shirts", "Shirts" }, { "pants", "Pants" }, { "tshirts", "T-Shirts" }, { "heads", "Heads" },
+	{ "gear", "Gear" }, { "packages", "Packages" },
 }
+local SORT_OPTIONS = {}
+for _, o in ipairs({ { "Relevance", "Relevance" }, { "MostFavorited", "Most Favorited" }, { "Bestselling", "Bestselling" },
+	{ "RecentlyCreated", "Recently Created" }, { "RecentlyUpdated", "Recently Updated" }, { "PriceLowToHigh", "Price (Low to High)" },
+	{ "PriceHighToLow", "Price (High to Low)" } }) do
+	if pcall(function() return Enum.CatalogSortType[o[1]] end) then table.insert(SORT_OPTIONS, o) end
+end
 
 local function priceText(it)
 	local p = it.Price or it.LowestPrice
@@ -434,49 +441,90 @@ local function priceText(it)
 	return UI.fmt(p)
 end
 
+local function catalogParams(cat, q, sort)
+	local params = CatalogSearchParams.new()
+	params.SearchKeyword = q or ""
+	pcall(function() params.SortType = Enum.CatalogSortType[sort] end)
+	pcall(function() params.IncludeOffSale = false end)
+	local acc = { Enum.AvatarAssetType.Hat, Enum.AvatarAssetType.HairAccessory, Enum.AvatarAssetType.FaceAccessory, Enum.AvatarAssetType.NeckAccessory,
+		Enum.AvatarAssetType.ShoulderAccessory, Enum.AvatarAssetType.FrontAccessory, Enum.AvatarAssetType.BackAccessory, Enum.AvatarAssetType.WaistAccessory }
+	if cat == "featured" then
+		pcall(function() params.CategoryFilter = Enum.CatalogCategoryFilter.Featured end)
+		params.AssetTypes = acc
+	elseif cat == "allacc" then
+		params.AssetTypes = acc
+	elseif cat == "gear" then
+		params.AssetTypes = { Enum.AvatarAssetType.Gear }
+	elseif cat == "packages" then
+		params.BundleTypes = { Enum.BundleType.BodyParts }
+	else
+		params.AssetTypes = { Enum.AvatarAssetType[KIND[cat].assetType] }
+	end
+	return params
+end
+
+local function catalogRow(App, list, it)
+	local T = App.T
+	local bundle = it.ItemType == "Bundle"
+	local row = new("TextButton", { BackgroundColor3 = T.card, AutoButtonColor = true, Text = "", Size = UDim2.new(1, 0, 0, 90), LayoutOrder = UI.nextOrder(), Parent = list,
+		Activated = function() App.go("item", { id = it.Id, bundle = bundle }) end })
+	new("Frame", { BackgroundColor3 = T.line, BorderSizePixel = 0, Position = UDim2.new(0, 0, 1, -1), Size = UDim2.new(1, 0, 0, 1), Parent = row })
+	new("ImageLabel", { BackgroundTransparency = 1, Image = UI.thumb(bundle and "BundleThumbnail" or "Asset", it.Id, 150), Position = UDim2.fromOffset(8, 5), Size = UDim2.fromOffset(80, 80), Parent = row })
+	new("TextLabel", { BackgroundTransparency = 1, Text = it.Name or "?", Font = T.fontBold, TextSize = 15, TextColor3 = T.link, TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(100, 12), Size = UDim2.new(1, -110, 0, 18), Parent = row })
+	new("TextLabel", { BackgroundTransparency = 1, Text = (it.Description and it.Description ~= "") and it.Description or ("By " .. tostring(it.CreatorName or "?")), Font = T.font, TextSize = 13,
+		TextColor3 = T.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(100, 32), Size = UDim2.new(1, -110, 0, 16), Parent = row })
+	local pr = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(100, 54), Size = UDim2.fromOffset(150, 18), Parent = row })
+	UI.list(3, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center).Parent = pr
+	UI.icon(pr, "coin", 15, Color3.fromRGB(2, 160, 80), { LayoutOrder = 1 })
+	new("TextLabel", { BackgroundTransparency = 1, Text = priceText(it), Font = T.fontBold, TextSize = 14, TextColor3 = Color3.fromRGB(2, 160, 80), Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, Parent = pr })
+end
+
 P.catalog = {
 	title = "Catalog", section = "catalog", underMore = true, gap = 0, noPad = true,
 	build = function(App, root, params)
 		local T = App.T
 		local cat = params.cat or "featured"
 		local q = params.q or ""
-		local bar = new("Frame", { BackgroundColor3 = T.card, Size = UDim2.new(1, 0, 0, 46), LayoutOrder = UI.nextOrder(), Parent = root })
+		local sort = params.sort or "Relevance"
+		local function reopen(ch)
+			local p = { cat = cat, q = q, sort = sort }
+			for k, v in pairs(ch) do p[k] = v end
+			App.go("catalog", p, "replace")
+		end
+		local bar = new("Frame", { BackgroundColor3 = T.card, Size = UDim2.new(1, 0, 0, 84), LayoutOrder = UI.nextOrder(), Parent = root })
 		UI.pad(8).Parent = bar
-		UI.list(8, Enum.FillDirection.Horizontal).Parent = bar
-		UI.dropdown(bar, App.overlay, CAT_OPTIONS, cat, function(k) App.go("catalog", { cat = k, q = q }, "replace") end, { size = UDim2.new(0.45, 0, 1, 0) })
-		local box = UI.textbox(bar, "Search", q, { size = UDim2.new(0.55, -8, 1, 0) })
-		box.FocusLost:Connect(function(enter) if enter then App.go("catalog", { cat = cat, q = box.Text }, "replace") end end)
+		UI.list(6).Parent = bar
+		local top = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 1, Parent = bar })
+		UI.list(8, Enum.FillDirection.Horizontal).Parent = top
+		UI.dropdown(top, App.overlay, CAT_OPTIONS, cat, function(k) reopen({ cat = k }) end, { size = UDim2.new(0.45, 0, 1, 0) })
+		local box = UI.textbox(top, "Search", q, { size = UDim2.new(0.55, -8, 1, 0) })
+		box.FocusLost:Connect(function(enter) if enter then reopen({ q = box.Text }) end end)
+		local sd = UI.dropdown(bar, App.overlay, SORT_OPTIONS, sort, function(k) reopen({ sort = k }) end)
+		sd.LayoutOrder = 2
 		local list = UI.block(root)
 		UI.list(0).Parent = list
+		local pages, more
+		local function showPage(alive)
+			local items = pages:GetCurrentPage()
+			if alive and not alive() then return end
+			for _, it in ipairs(items) do catalogRow(App, list, it) end
+			if more then more:Destroy() more = nil end
+			if not pages.IsFinished then
+				more = UI.button(root, "Load More", function()
+					more.Text = "Loading..."
+					App.load(list, function(alive2)
+						pages:AdvanceToNextPageAsync()
+						showPage(alive2)
+					end)
+				end, { ghost = true })
+			elseif #items == 0 then
+				UI.text(list, "No items found.", 14, { color = T.sub })
+			end
+		end
 		App.load(list, function(alive)
-			local params2 = CatalogSearchParams.new()
-			params2.SearchKeyword = q
-			if cat == "featured" then
-				pcall(function() params2.CategoryFilter = Enum.CatalogCategoryFilter.Featured end)
-				params2.AssetTypes = { Enum.AvatarAssetType.Hat, Enum.AvatarAssetType.FaceAccessory, Enum.AvatarAssetType.HairAccessory, Enum.AvatarAssetType.Face, Enum.AvatarAssetType.BackAccessory }
-			else
-				params2.AssetTypes = { Enum.AvatarAssetType[KIND[cat].assetType] }
-			end
-			pcall(function() params2.IncludeOffSale = false end)
-			local items = AvatarEditorService:SearchCatalog(params2):GetCurrentPage()
-			if not alive() then return end
-			for _, it in ipairs(items) do
-				if it.ItemType == nil or it.ItemType == "Asset" then
-					local row = new("TextButton", { BackgroundColor3 = T.card, AutoButtonColor = true, Text = "", Size = UDim2.new(1, 0, 0, 90), LayoutOrder = UI.nextOrder(), Parent = list,
-						Activated = function() App.go("item", { id = it.Id }) end })
-					new("Frame", { BackgroundColor3 = T.line, BorderSizePixel = 0, Position = UDim2.new(0, 0, 1, -1), Size = UDim2.new(1, 0, 0, 1), Parent = row })
-					new("ImageLabel", { BackgroundTransparency = 1, Image = UI.thumb("Asset", it.Id, 150), Position = UDim2.fromOffset(8, 5), Size = UDim2.fromOffset(80, 80), Parent = row })
-					new("TextLabel", { BackgroundTransparency = 1, Text = it.Name or "?", Font = T.fontBold, TextSize = 15, TextColor3 = T.link, TextXAlignment = Enum.TextXAlignment.Left,
-						TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(100, 12), Size = UDim2.new(1, -110, 0, 18), Parent = row })
-					new("TextLabel", { BackgroundTransparency = 1, Text = "By " .. tostring(it.CreatorName or "?"), Font = T.font, TextSize = 13, TextColor3 = T.sub, TextXAlignment = Enum.TextXAlignment.Left,
-						TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(100, 32), Size = UDim2.new(1, -110, 0, 16), Parent = row })
-					local pr = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(100, 54), Size = UDim2.fromOffset(150, 18), Parent = row })
-					UI.list(3, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center).Parent = pr
-					UI.icon(pr, "coin", 15, Color3.fromRGB(2, 160, 80), { LayoutOrder = 1 })
-					new("TextLabel", { BackgroundTransparency = 1, Text = priceText(it), Font = T.fontBold, TextSize = 14, TextColor3 = Color3.fromRGB(2, 160, 80), Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, Parent = pr })
-				end
-			end
-			if #items == 0 then UI.text(list, "No items found.", 14, { color = T.sub }) end
+			pages = AvatarEditorService:SearchCatalog(catalogParams(cat, q, sort))
+			showPage(alive)
 		end)
 	end,
 }
@@ -492,16 +540,18 @@ P.item = {
 		local T = App.T
 		local id = tonumber(params.id)
 		App.load(root, function(alive)
-			local d = AvatarEditorService:GetItemDetails(id, Enum.AvatarItemType.Asset)
+			local bundle = params.bundle == true
+			local itemType = bundle and Enum.AvatarItemType.Bundle or Enum.AvatarItemType.Asset
+			local d = AvatarEditorService:GetItemDetails(id, itemType)
 			local owned = false
-			pcall(function() owned = MarketplaceService:PlayerOwnsAsset(player, id) end)
+			if not params.bundle then pcall(function() owned = MarketplaceService:PlayerOwnsAsset(player, id) end) end
 			local fav = false
-			pcall(function() fav = AvatarEditorService:GetFavorite(id, Enum.AvatarItemType.Asset) end)
+			pcall(function() fav = AvatarEditorService:GetFavorite(id, params.bundle and Enum.AvatarItemType.Bundle or Enum.AvatarItemType.Asset) end)
 			if not alive() then return end
 			local c = UI.card(root, 12)
 			UI.text(c, d.Name or "?", 24, { light = true })
 			UI.text(c, "By <font color=\"#" .. T.link:ToHex() .. "\">" .. tostring(d.CreatorName or "?") .. "</font>", 13, { rich = true, color = T.sub })
-			local img = UI.image(c, UI.thumb("Asset", id, 420), UDim2.new(1, 0, 0, 220), { BackgroundTransparency = 1 })
+			local img = UI.image(c, UI.thumb(bundle and "BundleThumbnail" or "Asset", id, 420), UDim2.new(1, 0, 0, 220), { BackgroundTransparency = 1 })
 			img.ScaleType = Enum.ScaleType.Fit
 			local pr = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = UI.nextOrder(), Parent = c })
 			UI.list(4, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center).Parent = pr
@@ -511,7 +561,9 @@ P.item = {
 				UI.button(c, "Owned", function() end, { color = Color3.fromRGB(160, 160, 160) })
 			else
 				UI.button(c, "Buy", function()
-					local ok, err = pcall(function() MarketplaceService:PromptPurchase(player, id) end)
+					local ok, err = pcall(function()
+						if bundle then MarketplaceService:PromptBundlePurchase(player, id) else MarketplaceService:PromptPurchase(player, id) end
+					end)
 					if not ok then App.toast(tostring(err)) end
 				end, { color = T.play })
 			end
@@ -529,7 +581,7 @@ P.item = {
 			if d.FavoriteCount then G._statRow(App, c, "Favorites", UI.fmt(d.FavoriteCount)) end
 			if d.Description and d.Description ~= "" then UI.text(c, "\"" .. d.Description .. "\"", 14, { color = T.sub }) end
 			UI.button(c, (fav and "★ Favorited" or "☆ Favorite"), function()
-				pcall(function() AvatarEditorService:PromptSetFavorite(id, Enum.AvatarItemType.Asset, not fav) end)
+				pcall(function() AvatarEditorService:PromptSetFavorite(id, itemType, not fav) end)
 				task.spawn(function()
 					AvatarEditorService.PromptSetFavoriteCompleted:Wait()
 					App.render()

@@ -1,4 +1,4 @@
--- Classic Hub pages: More, Settings, Rules, Promocodes, Builders Club, and the Xbox shell.
+-- Classic Hub pages: More, Settings, Rules, Promocodes, Builders Club.
 
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -63,10 +63,11 @@ P.settings = {
 			local c = UI.card(root, 10)
 			UI.text(c, "Site Version:", 13, { color = T.sub })
 			UI.dropdown(c, App.overlay, optionList(Theme.Versions), App.state.version, function(k) App.setVersion(k) end)
-			UI.text(c, "This setting changes the year the hub looks like, from Early 2013 to Late 2017. Games that didn't exist yet in that version are hidden, and older versions use the older page layouts (like the side menu and Character Customizer).", 13, { color = T.text })
-			UI.text(c, "UI Shell:", 13, { color = T.sub })
-			UI.dropdown(c, App.overlay, optionList(Theme.Shells), App.state.shell, function(k) App.setShell(k) end)
-			UI.text(c, "This setting changes the shell the hub is shown in. Mobile (iOS) puts back and refresh buttons in the header with a centered title; Mobile (Android) shows the logo with the page name; Xbox uses big tiles made for TVs and controllers. The shell's look also follows the site version you picked.", 13, { color = T.text })
+			UI.text(c, "This setting changes the year the hub looks like, from Early 2013 to Late 2017. Games that didn't exist yet in that version are hidden, and older versions use the older page layouts (like the Character Customizer).", 13, { color = T.text })
+			UI.text(c, "Bottom Buttons:", 13, { color = T.sub })
+			UI.dropdown(c, App.overlay, { { "auto", "Automatic" }, { "none", "At the very bottom" }, { "small", "Raised a little" }, { "large", "Raised more" } },
+				App.state.bottomLift or "auto", function(k) App.set("bottomLift", k) App.render() end)
+			UI.text(c, "If your phone's own back / home buttons cover the bottom tabs, raise them here.", 13, { color = T.text })
 		elseif tab == "profile" then
 			local c = UI.card(root, 10)
 			new("ImageLabel", { BackgroundColor3 = Color3.fromRGB(230, 230, 230), Image = UI.thumb("AvatarHeadShot", player.UserId, 150), Size = UDim2.fromOffset(72, 72), LayoutOrder = UI.nextOrder(), Parent = c }, { UI.corner(36) })
@@ -209,85 +210,6 @@ P.membership = {
 			local ok, err = pcall(function() MarketplaceService:PromptPremiumPurchase(player) end)
 			if not ok then App.toast(tostring(err)) end
 		end, { color = T.play })
-	end,
-}
-
----------------------------------------------------------------- Xbox shell
--- Landscape tile dashboard; other pages open in a dark frame with a Back bar.
-local XTILES = {
-	{ "games", "games", "Games", 2 }, { "catalog", "catalog", "Catalog", 1 }, { "avatar", "avatar", "Avatar", 1 },
-	{ "profile", "profile", "Profile", 1 }, { "friends", "mail", "Friends", 1 }, { "groups", "groups", "Groups", 1 },
-	{ "game_lb", "leaderboard", "Leaderboards", 1 }, { "inventory", "inventory", "Inventory", 1 }, { "membership", "club", "Builders Club", 1 },
-	{ "settings", "settings", "Settings", 1 },
-}
-
-P.xbox = {
-	build = function(App, root, route, params, page)
-		local X = Theme.Xbox
-		local T = App.T
-		local inset = game:GetService("GuiService"):GetGuiInset().Y
-		new("UIGradient", { Rotation = 30, Color = ColorSequence.new(X.bg2, X.bg), Parent = root })
-		if route ~= "home" then
-			-- sub page: dark bar with Back, light content below
-			local bar = new("Frame", { BackgroundColor3 = X.header, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, inset + 46), Parent = root })
-			local back = new("TextButton", { BackgroundTransparency = 1, Text = "", Position = UDim2.fromOffset(10, inset + 4), Size = UDim2.fromOffset(110, 38), Parent = bar, Activated = App.back })
-			new("TextLabel", { BackgroundColor3 = Color3.fromRGB(225, 40, 40), Text = "B", Font = Enum.Font.GothamBold, TextSize = 16, TextColor3 = Color3.new(1, 1, 1),
-				Position = UDim2.fromOffset(0, 7), Size = UDim2.fromOffset(24, 24), Parent = back }, { UI.corner(12) })
-			new("TextLabel", { BackgroundTransparency = 1, Text = "Back", Font = Enum.Font.Gotham, TextSize = 18, TextColor3 = X.text, TextXAlignment = Enum.TextXAlignment.Left,
-				Position = UDim2.fromOffset(32, 0), Size = UDim2.new(1, -32, 1, 0), Parent = back })
-			local title = page.title
-			if type(title) == "function" then title = title(App, params) end
-			new("TextLabel", { BackgroundTransparency = 1, Text = title or "", Font = Enum.Font.GothamBold, TextSize = 20, TextColor3 = X.text,
-				AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, inset), Size = UDim2.new(0.5, 0, 0, 46), Parent = bar })
-			local scroll = new("ScrollingFrame", { BackgroundColor3 = T.bg, BorderSizePixel = 0, Position = UDim2.fromOffset(0, inset + 46), Size = UDim2.new(1, 0, 1, -(inset + 46)),
-				CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 6, Parent = root })
-			local content = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = scroll })
-			new("UISizeConstraint", { MaxSize = Vector2.new(900, math.huge), Parent = content })
-			UI.list(page.gap or 10).Parent = content
-			if not page.noPad then UI.pad(12, 16).Parent = content end
-			local ok, err = pcall(page.build, App, content, params)
-			if not ok then UI.text(content, tostring(err), 14) end
-			return
-		end
-
-		-- dashboard
-		local left = new("Frame", { BackgroundColor3 = X.header, BackgroundTransparency = 0.2, BorderSizePixel = 0, Position = UDim2.fromOffset(0, inset), Size = UDim2.new(0.26, 0, 1, -inset), Parent = root })
-		UI.pad(14).Parent = left
-		UI.list(8).Parent = left
-		new("ImageLabel", { BackgroundTransparency = 1, Image = UI.thumb("Avatar", player.UserId, 150), Size = UDim2.new(1, 0, 0, 120), ScaleType = Enum.ScaleType.Fit, LayoutOrder = 1, Parent = left })
-		new("TextLabel", { BackgroundTransparency = 1, Text = player.DisplayName, Font = Enum.Font.GothamBold, TextSize = 16, TextColor3 = X.text, TextXAlignment = Enum.TextXAlignment.Left,
-			Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 2, Parent = left })
-		new("TextLabel", { BackgroundTransparency = 1, Text = "@" .. player.Name, Font = Enum.Font.Gotham, TextSize = 13, TextColor3 = X.sub, TextXAlignment = Enum.TextXAlignment.Left,
-			Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 3, Parent = left })
-		local search = new("TextBox", { BackgroundColor3 = Color3.new(1, 1, 1), PlaceholderText = "Search games", Text = "", Font = Enum.Font.Gotham, TextSize = 14,
-			TextColor3 = Color3.new(0, 0, 0), Size = UDim2.new(1, 0, 0, 28), LayoutOrder = 4, ClearTextOnFocus = false, Parent = left }, { UI.pad(0, 6) })
-		search.FocusLost:Connect(function(enter) if enter and search.Text ~= "" then App.go("search", { kind = "games", q = search.Text }) end end)
-		local logoRow = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 5, Parent = left })
-		App.logo(logoRow, 26)
-		new("TextLabel", { BackgroundTransparency = 1, Text = Config.HubName, Font = Enum.Font.GothamBold, TextSize = 14, TextColor3 = X.text, TextXAlignment = Enum.TextXAlignment.Left,
-			Position = UDim2.fromOffset(34, 0), Size = UDim2.new(1, -34, 1, 0), Parent = logoRow })
-
-		local tiles = new("ScrollingFrame", { BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.new(0.26, 14, 0, inset + 14), Size = UDim2.new(0.74, -28, 1, -(inset + 28)),
-			CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, Parent = root })
-		local cam = workspace.CurrentCamera.ViewportSize
-		local cols = (cam.X > cam.Y) and 4 or 2
-		local cellW = math.floor(((cam.X * 0.74) - 28 - (cols - 1) * 10) / cols)
-		UI.grid(UDim2.fromOffset(cellW, math.floor(cellW * 0.62)), 10).Parent = tiles
-		for i, t in ipairs(XTILES) do
-			local b = new("TextButton", { BackgroundColor3 = X.tile, AutoButtonColor = true, Text = "", LayoutOrder = i, Parent = tiles,
-				Activated = function()
-					if t[1] == "game_lb" then App.go("games", { sort = "rated" }) else App.go(t[1]) end
-				end })
-			new("UIGradient", { Rotation = 90, Color = ColorSequence.new(X.tileHi, X.tile), Parent = b })
-			UI.icon(b, t[2], 40, Color3.new(1, 1, 1), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42) })
-			new("TextLabel", { BackgroundTransparency = 1, Text = t[3], Font = Enum.Font.Gotham, TextSize = 15, TextColor3 = X.text, AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, 0, 0, 18), Parent = b })
-			local sel = new("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 0, Parent = b })
-			b.SelectionGained:Connect(function() sel.Thickness = 3 end)
-			b.SelectionLost:Connect(function() sel.Thickness = 0 end)
-			b.MouseEnter:Connect(function() sel.Thickness = 2 end)
-			b.MouseLeave:Connect(function() sel.Thickness = 0 end)
-		end
 	end,
 }
 

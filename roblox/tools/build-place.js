@@ -31,6 +31,7 @@ const tree = [
       code('ModuleScript', 'Config', 'shared/Config.lua'),
       code('ModuleScript', 'Theme', 'shared/Theme.lua'),
       code('ModuleScript', 'Icons', 'shared/Icons.lua'),
+      code('ModuleScript', 'IconShapes', 'shared/IconShapes.lua'),
     ]),
   ], true),
   node('ServerScriptService', 'ServerScriptService', {}, [code('Script', 'ClassicServer', 'server/Server.server.lua')], true),

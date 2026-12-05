@@ -1,16 +1,17 @@
 -- Classic Hub: icons.
 -- With Config.IconSheet set, icons come from one uploaded sprite sheet of Material Design
--- icons (assets/icons-sheet.png, 10 x 10 cells of 96 px, white). Otherwise emoji are used.
+-- icons (assets/icons-sheet.png, 10 x 10 cells of 96 px, white). Otherwise the same icons are drawn from IconShapes.lua.
 -- The order of LIST must match tools/make-icons.js.
 
 local Config = require(script.Parent.Config)
+local Shapes = require(script.Parent.IconShapes)
 
 local Icons = {}
 
 Icons.CELL = 96
 Icons.COLS = 10
 
--- { name, emoji fallback }
+-- { name, emoji (unused now; kept for reference) }
 Icons.LIST = {
 	{ "home", "🏠" }, { "games", "🎮" }, { "avatar", "🧍" }, { "friends", "👥" }, { "more", "⋯" },
 	{ "search", "🔍" }, { "refresh", "⟳" }, { "back", "‹" }, { "menu", "☰" }, { "settings", "⚙" },
@@ -45,15 +46,25 @@ function Icons.make(name, size, color)
 		img.Name = "Icon_" .. name
 		return img
 	end
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1
-	t.Size = UDim2.fromOffset(size, size)
-	t.Text = Icons.LIST[i][2]
-	t.TextScaled = true
-	t.Font = Enum.Font.SourceSansBold
-	t.TextColor3 = color or Color3.new(1, 1, 1)
-	t.Name = "Icon_" .. name
-	return t
+	-- built-in: Material icon drawn from rectangles (IconShapes.lua), no upload needed
+	local data = Shapes[name]
+	local f = Instance.new("Frame")
+	f.BackgroundTransparency = 1
+	f.Size = UDim2.fromOffset(size, size)
+	f.Name = "Icon_" .. name
+	if not data then return f end
+	local g = Shapes.GRID
+	for rect in data:gmatch("[^;]+") do
+		local x, y, w, h, l = rect:match("(%d+),(%d+),(%d+),(%d+),(%d+)")
+		local r = Instance.new("Frame")
+		r.BorderSizePixel = 0
+		r.BackgroundColor3 = color or Color3.new(1, 1, 1)
+		r.BackgroundTransparency = (l == "2") and 0 or 0.55
+		r.Position = UDim2.fromScale(tonumber(x) / g, tonumber(y) / g)
+		r.Size = UDim2.fromScale(tonumber(w) / g, tonumber(h) / g)
+		r.Parent = f
+	end
+	return f
 end
 
 return Icons

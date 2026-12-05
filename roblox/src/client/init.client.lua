@@ -1,5 +1,5 @@
 -- Classic Hub: client app shell.
--- Builds the phone-app style interface (2013-2017 site versions; iOS, Android or Xbox shell),
+-- Builds the Android phone-app style interface (2013-2017 site versions),
 -- routes between pages and talks to the server.
 
 local Players = game:GetService("Players")
@@ -167,9 +167,9 @@ local function headerColor(route)
 	return Theme.headerFor(App.T, sectionOf(route))
 end
 
+-- Android header: [back] [logo] Title ............ [search] [coin] [club]
 local function buildHeader(parent, route, title)
 	local T = App.T
-	local shell = App.state.shell
 	local inset = topInset()
 	local color = headerColor(route)
 	local h = 48
@@ -177,81 +177,73 @@ local function buildHeader(parent, route, title)
 	if T.gloss then
 		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.18), T.header2 or color) }).Parent = bar
 	end
-	-- status/top-bar strip: a little darker
-	new("Frame", { BackgroundColor3 = color:Lerp(Color3.new(0, 0, 0), 0.25), BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, inset), ZIndex = 5, Parent = bar })
 	local row = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, inset), Size = UDim2.new(1, 0, 0, h), ZIndex = 6, Parent = bar })
-	local left = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0.5, 0, 1, 0), ZIndex = 6, Parent = row })
-	UI.list(2, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center).Parent = left
-	UI.pad(0, 6).Parent = left
-	local right = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.5, 0, 1, 0), ZIndex = 6, Parent = row })
+	local left = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0.62, 0, 1, 0), ZIndex = 6, Parent = row })
+	UI.list(4, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center).Parent = left
+	UI.pad(0, 8).Parent = left
+	local right = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.38, 0, 1, 0), ZIndex = 6, Parent = row })
 	UI.list(0, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center).Parent = right
 	UI.pad(0, 4).Parent = right
 
-	local canBack = #App.history > 1
-	local titleText = new("TextLabel", {
-		BackgroundTransparency = 1, Text = title, Font = T.family >= 2015 and T.font or T.fontBold, TextSize = 19, TextColor3 = T.headerText,
-		Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 6, LayoutOrder = 10,
-	})
-
-	if T.nav == "drawer" then
-		if canBack then
-			UI.iconButton(left, "back", 24, T.headerText, App.back, { LayoutOrder = 1, ZIndex = 6 })
-		else
-			UI.iconButton(left, "menu", 24, T.headerText, App.toggleDrawer, { LayoutOrder = 1, ZIndex = 6 })
-		end
-		titleText.Parent = left
-	elseif shell == "iOS" then
-		UI.iconButton(left, "back", 24, canBack and T.headerText or T.headerText:Lerp(color, 0.6), App.back, { LayoutOrder = 1, ZIndex = 6 })
-		UI.iconButton(left, "refresh", 22, T.headerText, App.refresh, { LayoutOrder = 2, ZIndex = 6 })
-		titleText.Parent = row
-		titleText.AnchorPoint = Vector2.new(0.5, 0)
-		titleText.Position = UDim2.fromScale(0.5, 0)
-		titleText.Font = T.fontBold
-		titleText.TextSize = 17
-	else -- Android
-		if canBack then
-			UI.iconButton(left, "back", 24, T.headerText, App.back, { LayoutOrder = 1, ZIndex = 6 })
-		end
+	if #App.history > 1 then
+		UI.iconButton(left, "back", 22, T.headerText, App.back, { LayoutOrder = 1, ZIndex = 6 })
+	end
+	if T.logo then
 		local lg = logo(left, 24)
 		lg.LayoutOrder = 2
-		lg.ZIndex = 6
-		new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(8, 1), LayoutOrder = 3, Parent = left })
-		titleText.Parent = left
 	end
+	new("TextLabel", {
+		BackgroundTransparency = 1, Text = title, Font = T.font, TextSize = 19, TextColor3 = T.headerText, TextXAlignment = Enum.TextXAlignment.Left,
+		Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 6, LayoutOrder = 3, Parent = left,
+	}, { UI.pad(0, 4) })
 	if route == "home" or route == "games" or route == "catalog" or route == "friends" then
 		UI.iconButton(right, "search", 24, T.headerText, function() App.go("search", { from = route }) end, { LayoutOrder = 1, ZIndex = 6 })
 	end
 	UI.iconButton(right, "coin", 24, T.headerText, function() App.go("membership") end, { LayoutOrder = 2, ZIndex = 6 })
-	if T.family >= 2015 then
-		UI.iconButton(right, shell == "iOS" and "menu" or "bell", 24, T.headerText, function()
-			if shell == "iOS" then App.go("more") else App.go("friends", { tab = "requests" }) end
-		end, { LayoutOrder = 3, ZIndex = 6 })
+	if T.family <= 2016 then
+		UI.iconButton(right, "club", 24, T.headerText, function() App.go("membership") end, { LayoutOrder = 3, ZIndex = 6 })
 	end
 	return bar
 end
 
-local function buildTabs(parent, route)
+-- Space Android's own navigation buttons take at the bottom of the screen.
+local function bottomLift()
+	local mode = App.state.bottomLift or "auto"
+	if mode == "none" then return 0 elseif mode == "small" then return 24 elseif mode == "large" then return 48 end
+	local probe = new("ScreenGui", { Name = "SafeProbe", ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets, Parent = player.PlayerGui })
+	local f = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = probe })
+	local full = gui.AbsoluteSize.Y
+	local safe = f.AbsolutePosition.Y + f.AbsoluteSize.Y + GuiService:GetGuiInset().Y
+	probe:Destroy()
+	local lift = math.clamp(math.floor(full - safe), 0, 64)
+	if lift == 0 and game:GetService("UserInputService").TouchEnabled then lift = 40 end
+	return lift
+end
+
+local TABS_H = 54
+local function buildTabs(parent, route, lift)
 	local T = App.T
-	local bar = new("Frame", { Name = "Tabs", BackgroundColor3 = T.tabBg, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 54), ZIndex = 5, Parent = parent })
+	local bar = new("Frame", { Name = "Tabs", BackgroundColor3 = T.tabBg, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, TABS_H + lift), ZIndex = 5, Parent = parent })
 	new("Frame", { BackgroundColor3 = T.line, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 1), ZIndex = 5, Parent = bar })
-	UI.list(0, Enum.FillDirection.Horizontal).Parent = bar
+	local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, TABS_H), ZIndex = 5, Parent = bar })
+	UI.list(0, Enum.FillDirection.Horizontal).Parent = row
 	local sec = sectionOf(route)
 	for i, key in ipairs(T.tabs) do
 		local info = TAB_INFO[key]
 		local label = info[2]
 		if key == "avatar" then label = T.avatarTab end
-		local on = (sec == key) or (key == "more" and (Pages[route] and Pages[route].underMore))
-		local activeColor = T.tabActive or Theme.headerFor(T, key)
-		local col = on and activeColor or T.tabIdle
-		local b = new("TextButton", { BackgroundTransparency = 1, Text = "", Size = UDim2.new(1 / #T.tabs, 0, 1, 0), LayoutOrder = i, ZIndex = 5, Parent = bar,
+		local on = (sec == key) or (key == "more" and Pages[route] and Pages[route].underMore)
+		local col
+		if T.colorTabs then col = T.tabIdle else col = on and T.tabActive or T.tabIdle end
+		local b = new("TextButton", { BackgroundTransparency = 1, Text = "", Size = UDim2.new(1 / #T.tabs, 0, 1, 0), LayoutOrder = i, ZIndex = 5, Parent = row,
 			Activated = function() App.go(key, nil, "root") end })
 		UI.icon(b, info[1], 26, col, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), ZIndex = 6 })
 		new("TextLabel", {
 			BackgroundTransparency = 1, Text = T.uppercaseTabs and label:upper() or label, Font = T.fontBold, TextSize = 10, TextColor3 = col,
 			Position = UDim2.new(0, 0, 0, 35), Size = UDim2.new(1, 0, 0, 12), ZIndex = 6, Parent = b,
 		})
-		if on and T.family == 2015 then
-			new("Frame", { BackgroundColor3 = activeColor, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 3), ZIndex = 6, Parent = b })
+		if on and T.colorTabs then
+			new("Frame", { BackgroundColor3 = Theme.headerFor(T, key), BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 4), ZIndex = 6, Parent = b })
 		end
 	end
 	return bar
@@ -310,14 +302,6 @@ function App.render()
 	local page = Pages[route] or Pages.home
 	if root then root:Destroy() end
 
-	if App.state.shell == "Xbox" and Pages.xbox then
-		root = new("Frame", { Name = "Root", BackgroundColor3 = Theme.Xbox.bg, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Parent = gui })
-		overlay = root
-		App.overlay = root
-		Pages.xbox.build(App, root, route, params, page)
-		return
-	end
-
 	local T = App.T
 	root = new("Frame", { Name = "Root", BackgroundColor3 = T.bg, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Parent = gui })
 	overlay = root
@@ -326,11 +310,9 @@ function App.render()
 	if type(title) == "function" then title = title(App, params) end
 	if route == "avatar" then title = T.avatarTab end
 	local header = buildHeader(root, route, title or "")
-	local tabsH = 0
-	if T.nav == "tabs" then
-		buildTabs(root, route)
-		tabsH = 54
-	end
+	local lift = bottomLift()
+	buildTabs(root, route, lift)
+	local tabsH = TABS_H + lift
 	local top = header.Size.Y.Offset
 	local scroll = new("ScrollingFrame", {
 		Name = "Page", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -(top + tabsH)),

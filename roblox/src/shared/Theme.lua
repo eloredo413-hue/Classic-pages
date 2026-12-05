@@ -21,11 +21,8 @@ Theme.Versions = {
 	{ key = "E2017", label = "Early 2017", year = 2017, part = 1 },
 	{ key = "L2017", label = "Late 2017", year = 2017, part = 3 },
 }
-Theme.Shells = {
-	{ key = "iOS", label = "Mobile (iOS)" },
-	{ key = "Android", label = "Mobile (Android)" },
-	{ key = "Xbox", label = "Xbox" },
-}
+-- Only the Android shell is used (like the recording).
+Theme.Shells = { { key = "Android", label = "Mobile (Android)" } }
 
 function Theme.version(key)
 	for _, v in ipairs(Theme.Versions) do
@@ -76,13 +73,13 @@ function Theme.inPeriod(iso, versionKey)
 	return p == v.part
 end
 
--- Look of each version. Colours are this hub's own period-style palette.
+-- Look of each version. Colours measured from the recording (Mid 2015 - Late 2017, Android).
 local base = {
 	font = Enum.Font.SourceSans, fontBold = Enum.Font.SourceSansBold, fontLight = Enum.Font.SourceSansLight,
-	bg = hex("#e3e3e3"), card = hex("#ffffff"), text = hex("#191919"), sub = hex("#757575"), line = hex("#d6d6d6"),
-	link = hex("#00a2ff"), play = hex("#02b757"), playText = hex("#ffffff"), button = hex("#00a2ff"),
-	tabBg = hex("#f7f7f7"), tabIdle = hex("#b8b8b8"), headerText = hex("#ffffff"),
-	corner = 3, cardStroke = false, gloss = false, uppercaseTabs = true,
+	bg = hex("#e3e3e3"), card = hex("#ffffff"), text = hex("#191919"), sub = hex("#757575"), line = hex("#dcdcdc"),
+	link = hex("#00a2ff"), play = hex("#00c06d"), playText = hex("#ffffff"), button = hex("#04b3e6"),
+	tabBg = hex("#f9f9f9"), tabIdle = hex("#b8b8b8"), tabActive = hex("#0071be"), headerText = hex("#ffffff"),
+	header = hex("#0072bc"), corner = 3, cardStroke = false, gloss = false, uppercaseTabs = true, logo = true,
 }
 local function style(over)
 	local s = {}
@@ -91,45 +88,38 @@ local function style(over)
 	return s
 end
 
--- 2015 colour-codes each section's header.
+-- 2015 (and Early 2016) colour each section's header; tab icons are black with a coloured underline.
 local SECTION_2015 = {
-	home = hex("#1e7fd6"), games = hex("#5cb85c"), catalog = hex("#5cb85c"), avatar = hex("#f0932b"),
-	friends = hex("#4fb0f0"), profile = hex("#4fb0f0"), more = hex("#1c1c1c"), settings = hex("#1e7fd6"),
-	groups = hex("#1c1c1c"), inventory = hex("#1c1c1c"),
+	home = hex("#0072bc"), games = hex("#51b362"), catalog = hex("#51b362"), avatar = hex("#e79b50"),
+	friends = hex("#4a99eb"), profile = hex("#4a99eb"), more = hex("#000000"), settings = hex("#0072bc"),
+	groups = hex("#000000"), inventory = hex("#000000"),
 }
 
 function Theme.style(versionKey)
 	local v = Theme.version(versionKey)
 	if v.year == 2013 then
 		return style({
-			family = 2013, nav = "drawer", header = hex("#1d4f8c"), header2 = hex("#123864"), gloss = true,
-			font = Enum.Font.Arimo, fontBold = Enum.Font.ArimoBold, fontLight = Enum.Font.Arimo,
-			bg = hex("#d4d4d4"), cardStroke = true, line = hex("#b5b5b5"), link = hex("#1b5fae"),
-			play = hex("#3c9c32"), button = hex("#2a6cbc"), corner = 4, avatarTab = "Character",
+			family = 2013, nav = "tabs", tabs = { "home", "games", "friends", "more" }, header = hex("#1d4f8c"), header2 = hex("#123864"), gloss = true,
+			font = Enum.Font.Arimo, fontBold = Enum.Font.ArimoBold, fontLight = Enum.Font.Arimo, bg = hex("#d4d4d4"), cardStroke = true,
+			line = hex("#b5b5b5"), link = hex("#1b5fae"), button = hex("#2a6cbc"), play = hex("#3c9c32"), corner = 4,
+			avatarTab = "Character", tabActive = hex("#1d4f8c"),
 		})
 	elseif v.year == 2014 then
 		return style({
-			family = 2014, nav = "drawer", header = hex("#2b72c2"), bg = hex("#ebebeb"), cardStroke = true,
-			line = hex("#d0d0d0"), link = hex("#2b72c2"), button = hex("#2b72c2"), play = hex("#3fae49"),
-			avatarTab = "Character",
+			family = 2014, nav = "tabs", tabs = { "home", "games", "friends", "more" }, header = hex("#2b72c2"), bg = hex("#ebebeb"),
+			cardStroke = true, line = hex("#d0d0d0"), link = hex("#2b72c2"), button = hex("#2b72c2"), avatarTab = "Character",
+			tabActive = hex("#2b72c2"),
 		})
-	elseif v.year == 2015 then
+	elseif v.year == 2015 or (v.year == 2016 and v.part == 1) then
 		return style({
-			family = 2015, nav = "tabs", header = SECTION_2015.home, sectionColors = SECTION_2015,
-			tabs = { "home", "games", "friends", "more" }, avatarTab = "Character", link = hex("#1e7fd6"),
-			button = hex("#1e7fd6"),
+			family = (v.year == 2015) and 2015 or 2016, colorTabs = true, nav = "tabs", sectionColors = SECTION_2015,
+			tabs = { "home", "games", "friends", "more" }, avatarTab = "Character", tabIdle = hex("#000000"), bg = hex("#f2f2f2"),
 		})
 	elseif v.year == 2016 then
-		return style({
-			family = 2016, nav = "tabs", header = hex("#0074bd"), link = hex("#0074bd"), button = hex("#0074bd"),
-			tabs = (v.part == 1) and { "home", "games", "friends", "more" } or { "home", "games", "avatar", "more" },
-			avatarTab = "Avatar",
-		})
+		return style({ family = 2016, nav = "tabs", tabs = { "home", "games", "avatar", "more" }, avatarTab = "Avatar" })
 	end
-	return style({
-		family = 2017, nav = "tabs", header = hex("#00a2ff"), tabs = { "home", "games", "avatar", "more" },
-		avatarTab = "Avatar", tabActive = hex("#00a2ff"),
-	})
+	-- 2017: same blue, no logo in the header
+	return style({ family = 2017, nav = "tabs", tabs = { "home", "games", "avatar", "more" }, avatarTab = "Avatar", logo = false, bg = hex("#e1e1e1") })
 end
 
 -- Header colour for a page (2015 colours each section).

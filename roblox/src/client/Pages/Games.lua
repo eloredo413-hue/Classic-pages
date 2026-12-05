@@ -31,33 +31,72 @@ local function ratio(g)
 	return g.up / t
 end
 
--- Sort options for the Games page. src = server list; order = local ordering.
+-- Sort options. Lists marked "pool" are built from every game the hub knows (hundreds),
+-- the others are Roblox's own lists.
 local SORTS = {
 	{ "default", "Default" }, { "popular", "Popular" }, { "featured", "Featured" }, { "rated", "Top Rated" },
-	{ "visited", "Most Visited" }, { "upcoming", "Up-and-Coming" }, { "friends", "Fun with Friends" }, { "revisited", "Top Revisited" },
+	{ "visited", "Most Visited" }, { "earning", "Top Earning" }, { "upcoming", "Up-and-Coming" }, { "friends", "Fun with Friends" },
+	{ "revisited", "Top Revisited" }, { "newest", "Release Date (Newest)" }, { "oldest", "Release Date (Oldest)" }, { "az", "Name (A-Z)" },
 }
 local SORT_SRC = {
-	popular = "top-playing-now", featured = "top-trending", upcoming = "up-and-coming", friends = "fun-with-friends",
-	revisited = "top-revisited", rated = "all", visited = "all",
+	featured = "top-trending", earning = "top-earning", upcoming = "up-and-coming", friends = "fun-with-friends", revisited = "top-revisited",
 }
 local SORT_LABEL = {}
 for _, s in ipairs(SORTS) do SORT_LABEL[s[1]] = s[2] end
 
+local function sorted(list, f)
+	local out = table.clone(list)
+	table.sort(out, f)
+	return out
+end
+
 local function listFor(App, key)
-	local list = App.filterGames(getSort(App, SORT_SRC[key] or "top-playing-now"))
+	local src = SORT_SRC[key]
+	if src then
+		local list = App.filterGames(getSort(App, src))
+		if #list >= 6 then return list end
+		-- Roblox's list has almost nothing this old: fall back to the whole pool
+	end
+	local pool = App.filterGames(getSort(App, "all"))
 	if key == "rated" then
 		local out = {}
-		for _, g in ipairs(list) do if (g.up or 0) + (g.down or 0) > 500 then table.insert(out, g) end end
-		table.sort(out, function(a, b) return ratio(a) > ratio(b) end)
-		return out
+		for _, g in ipairs(pool) do if (g.up or 0) + (g.down or 0) > 200 then table.insert(out, g) end end
+		return sorted(out, function(a, b) return ratio(a) > ratio(b) end)
 	elseif key == "visited" then
-		local out = table.clone(list)
-		table.sort(out, function(a, b) return (a.visits or 0) > (b.visits or 0) end)
-		return out
+		return sorted(pool, function(a, b) return (a.visits or 0) > (b.visits or 0) end)
+	elseif key == "featured" then
+		return sorted(pool, function(a, b) return (a.favs or 0) > (b.favs or 0) end)
+	elseif key == "newest" then
+		return sorted(pool, function(a, b) return (a.created or "") > (b.created or "") end)
+	elseif key == "oldest" then
+		return sorted(pool, function(a, b) return (a.created or "") < (b.created or "") end)
+	elseif key == "az" then
+		return sorted(pool, function(a, b) return (a.name or ""):lower() < (b.name or ""):lower() end)
 	end
-	return list
+	-- popular (and anything else): most players right now
+	return sorted(pool, function(a, b) return (a.playing or 0) > (b.playing or 0) end)
 end
 P._listFor = listFor
+
+-- A grid that shows 30 games and a "Load More" button.
+local function pagedGrid(App, parent, list, per)
+	per = per or 30
+	local T = App.T
+	local grid = UI.block(parent)
+	UI.grid(UDim2.fromOffset(104, 166), 8).Parent = grid
+	local shown = 0
+	local more
+	local function addMore()
+		for i = shown + 1, math.min(shown + per, #list) do P._gameTile(App, grid, list[i]) end
+		shown = math.min(shown + per, #list)
+		if more then more.Visible = shown < #list more.Text = "Load More (" .. (#list - shown) .. " more)" end
+	end
+	more = UI.button(parent, "Load More", addMore, { ghost = true })
+	addMore()
+	UI.text(parent, #list .. " games", 12, { color = T.sub, align = Enum.TextXAlignment.Center })
+	return grid
+end
+P._pagedGrid = pagedGrid
 
 ---------------------------------------------------------------- game tile
 local function gameTile(App, parent, g, width)
@@ -71,13 +110,6 @@ local function gameTile(App, parent, g, width)
 	if T.cardStroke then UI.stroke(T.line).Parent = card end
 	local img = new("ImageLabel", { BackgroundColor3 = Color3.fromRGB(210, 210, 210), BorderSizePixel = 0, Image = UI.thumb("GameIcon", g.id, 150), Size = UDim2.fromOffset(width, width), Parent = card })
 	UI.corner(T.corner).Parent = img
-	local period = Theme.periodLabel(g.created)
-	if period ~= "" and T.family >= 2015 then
-		new("TextLabel", {
-			BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, Text = " " .. period .. " ", TextColor3 = Color3.new(1, 1, 1), Font = T.font, TextSize = 11,
-			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.fromOffset(0, 15), AutomaticSize = Enum.AutomaticSize.X, Parent = img,
-		})
-	end
 	local info = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(5, width + 3), Size = UDim2.new(1, -10, 0, 56), Parent = card })
 	UI.list(1).Parent = info
 	UI.text(info, g.name or "?", 13, { truncate = true, size = UDim2.new(1, 0, 0, 16) })
@@ -278,31 +310,27 @@ P.games = {
 			end
 			if sortKey == "default" then
 				local any = false
-				for _, s in ipairs({ "featured", "popular", "rated", "visited", "upcoming", "friends" }) do
-					local list = keep(listFor(App, s))
+				for _, k in ipairs({ "featured", "popular", "rated", "visited", "earning", "upcoming", "friends", "oldest" }) do
+					local list = keep(listFor(App, k))
 					if not alive() then return end
 					if #list > 0 then any = true end
-					gameRow(App, body, SORT_LABEL[s], list, function() App.go("gamelist", { sort = s, genre = genre, ver = ver }) end)
+					gameRow(App, body, k == "oldest" and "Classics" or SORT_LABEL[k], list, function() App.go("gamelist", { sort = k, genre = genre, ver = ver }) end)
 				end
 				if not any then UI.text(body, "No games match these filters.", 15, { color = T.sub }) end
 			else
 				local list = keep(listFor(App, sortKey))
 				if not alive() then return end
 				UI.sectionHeader(body, SORT_LABEL[sortKey])
-				local grid = UI.block(body)
-				UI.grid(UDim2.fromOffset(104, 166), 8).Parent = grid
-				for _, g in ipairs(list) do gameTile(App, grid, g) end
 				if #list == 0 then UI.text(body, "No games match these filters.", 15, { color = T.sub }) end
+				pagedGrid(App, body, list)
 			end
 		end)
 	end,
 }
 
 P.gamelist = {
-	title = function(App, p) return p.recent and "Recently Played" or (SORT_LABEL[p.sort] or "Games") end, section = "games",
+	title = function(App, p) return p.recent and "Recently Played" or (p.sort == "oldest" and "Classics" or SORT_LABEL[p.sort] or "Games") end, section = "games",
 	build = function(App, root, params)
-		local grid = UI.block(root)
-		UI.grid(UDim2.fromOffset(104, 166), 8).Parent = grid
 		App.load(root, function(alive)
 			local list
 			if params.recent then
@@ -319,7 +347,7 @@ P.gamelist = {
 				end
 			end
 			if not alive() then return end
-			for _, g in ipairs(list) do gameTile(App, grid, g) end
+			pagedGrid(App, root, list)
 		end)
 	end,
 }
@@ -359,10 +387,6 @@ P.game = {
 			local img = UI.image(top, UI.thumb("GameIcon", g.id, 512), UDim2.new(1, 0, 0, 0))
 			new("UIAspectRatioConstraint", { AspectRatio = 1.6, Parent = img })
 			img.ScaleType = Enum.ScaleType.Crop
-			if T.family >= 2015 then
-				new("TextLabel", { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, Text = " " .. Theme.periodLabel(g.created) .. " ", TextColor3 = Color3.new(1, 1, 1),
-					Font = T.font, TextSize = 13, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, Parent = img })
-			end
 			UI.text(top, (T.family >= 2015) and g.name:upper() or g.name, 22, { light = T.family >= 2015, bold = T.family < 2015 })
 			local by = UI.text(top, "By <font color=\"#" .. T.link:ToHex() .. "\">" .. (g.creator or "?") .. "</font>", 13, { rich = true, color = T.sub })
 			by.Active = true
@@ -533,16 +557,24 @@ P.search = {
 				App.go("profile", { id = id }, "replace")
 			end)
 		else
-			UI.grid(UDim2.fromOffset(104, 166), 8).Parent = out
-			App.load(root, function(alive)
-				local all = App.filterGames(getSort(App, "all"))
-				if not alive() then return end
-				local n, ql = 0, q:lower()
-				for _, g in ipairs(all) do
-					if (g.name or ""):lower():find(ql, 1, true) then n = n + 1 gameTile(App, out, g) end
-				end
-				if n == 0 then UI.text(root, "No games found. Search covers today's popular, trending and up-and-coming games.", 14, { color = T.sub }) end
-			end)
+			UI.list(8).Parent = out
+			local grid = UI.block(out)
+			UI.grid(UDim2.fromOffset(104, 166), 8).Parent = grid
+			local token, count, more = nil, 0, nil
+			local function loadPage()
+				if more then more.Visible = false end
+				App.load(out, function(alive)
+					local list, nextToken = App.api("searchGames", q, token)
+					if not alive() then return end
+					for _, g in ipairs(App.filterGames(list or {})) do count = count + 1 gameTile(App, grid, g) end
+					token = nextToken
+					if count == 0 and not token then UI.text(out, "No games found" .. (App.state.showNewer and "." or " from " .. App.versionInfo().label .. " or earlier."), 14, { color = T.sub }) end
+					if token then
+						more = UI.button(out, "Load More", loadPage, { ghost = true })
+					end
+				end)
+			end
+			loadPage()
 		end
 	end,
 }
