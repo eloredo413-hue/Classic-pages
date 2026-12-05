@@ -1,0 +1,3138 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+<Item class="Workspace" referent="RBX7"><Properties><string name="Name">Workspace</string></Properties><Item class="Part" referent="RBX5"><Properties><string name="Name">Baseplate</string><bool name="Anchored">true</bool><bool name="Locked">true</bool><CoordinateFrame name="CFrame"><X>0</X><Y>-10</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>512</X><Y>20</Y><Z>512</Z></Vector3><Color3uint8 name="Color3uint8">4284177769</Color3uint8></Properties></Item><Item class="SpawnLocation" referent="RBX6"><Properties><string name="Name">SpawnLocation</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>12</X><Y>1</Y><Z>12</Z></Vector3><Color3uint8 name="Color3uint8">4288914085</Color3uint8></Properties></Item></Item>
+<Item class="Lighting" referent="RBX8"><Properties><string name="Name">Lighting</string></Properties></Item>
+<Item class="ReplicatedStorage" referent="RBX13"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX12"><Properties><string name="Name">ClassicShared</string></Properties><Item class="ModuleScript" referent="RBX9"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Classic Hub: settings you can change.
+-- Everything here is optional; the hub works with the defaults.
+
+local Config = {}
+
+-- Name shown in the header and the launch screen.
+Config.HubName = "Classic Hub"
+
+-- Your own logo (an uploaded image's asset id, e.g. 1234567890). 0 = the built-in "C" mark.
+Config.LogoImage = 0
+
+-- Icon sheet: upload assets/icons-sheet.png (Material Design icons, Apache 2.0) to Roblox
+-- once, then paste its image asset id here. 0 = use the built-in emoji icons instead.
+Config.IconSheet = 0
+
+-- Settings a new player starts with.
+Config.DefaultVersion = "L2017"   -- see Theme.lua for the list (E2013 ... L2017)
+Config.DefaultShell = "Android"   -- "iOS", "Android" or "Xbox"
+
+-- Hub Music (Settings > Hub Music). Add audio you uploaded or are allowed to use.
+-- Example: { name = "Lobby", id = 1234567890 }
+Config.Music = {
+}
+
+-- Promo codes for this hub (Settings > More > Promocodes). Codes are not case-sensitive.
+-- title:   a title shown on the player's profile in this hub
+-- badgeId: (optional) a badge from YOUR experience to award
+Config.PromoCodes = {
+	CLASSIC = { title = "Classic Fan", message = "You unlocked the \"Classic Fan\" title!" },
+	THROWBACK2016 = { title = "Time Traveler", message = "You unlocked the \"Time Traveler\" title!" },
+}
+
+-- Badges from YOUR experience to show under "Player Badges" on profiles (badge ids).
+Config.HubBadges = {
+}
+
+-- Community mirror used for public web APIs that games can't call on roblox.com directly.
+Config.ApiHost = "roproxy.com"
+
+return Config
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX10"><Properties><string name="Name">Theme</string><ProtectedString name="Source"><![CDATA[-- Classic Hub: site versions (Early 2013 ... Late 2017), UI shells and their looks.
+
+local Theme = {}
+
+local function hex(h)
+	return Color3.fromRGB(tonumber(h:sub(2, 3), 16), tonumber(h:sub(4, 5), 16), tonumber(h:sub(6, 7), 16))
+end
+Theme.hex = hex
+
+-- part: 1 = Early (Jan-Apr), 2 = Mid (May-Aug), 3 = Late (Sep-Dec)
+Theme.Versions = {
+	{ key = "E2013", label = "Early 2013", year = 2013, part = 1 },
+	{ key = "L2013", label = "Late 2013", year = 2013, part = 3 },
+	{ key = "E2014", label = "Early 2014", year = 2014, part = 1 },
+	{ key = "L2014", label = "Late 2014", year = 2014, part = 3 },
+	{ key = "M2015", label = "Mid 2015", year = 2015, part = 2 },
+	{ key = "L2015", label = "Late 2015", year = 2015, part = 3 },
+	{ key = "E2016", label = "Early 2016", year = 2016, part = 1 },
+	{ key = "M2016", label = "Mid 2016", year = 2016, part = 2 },
+	{ key = "L2016", label = "Late 2016", year = 2016, part = 3 },
+	{ key = "E2017", label = "Early 2017", year = 2017, part = 1 },
+	{ key = "L2017", label = "Late 2017", year = 2017, part = 3 },
+}
+Theme.Shells = {
+	{ key = "iOS", label = "Mobile (iOS)" },
+	{ key = "Android", label = "Mobile (Android)" },
+	{ key = "Xbox", label = "Xbox" },
+}
+
+function Theme.version(key)
+	for _, v in ipairs(Theme.Versions) do
+		if v.key == key then return v end
+	end
+	return Theme.Versions[#Theme.Versions]
+end
+
+-- "2016-05-12T..." -> year, month
+function Theme.parseDate(iso)
+	if type(iso) ~= "string" then return nil end
+	local y, m = iso:match("^(%d%d%d%d)%-(%d%d)")
+	if not y then return nil end
+	return tonumber(y), tonumber(m)
+end
+
+local function partOfMonth(m)
+	if m <= 4 then return 1 elseif m <= 8 then return 2 end
+	return 3
+end
+
+-- Label like "Early 2016" for a date, used on game thumbnails.
+function Theme.periodLabel(iso)
+	local y, m = Theme.parseDate(iso)
+	if not y then return "" end
+	return ({ "Early ", "Mid ", "Late " })[partOfMonth(m)] .. y
+end
+
+-- Was something created on or before the end of this site version?
+function Theme.existedBy(iso, versionKey)
+	local y, m = Theme.parseDate(iso)
+	if not y then return true end
+	local v = Theme.version(versionKey)
+	if y ~= v.year then return y < v.year end
+	return partOfMonth(m) <= v.part
+end
+
+-- Is a date inside one version's period (used by the Games "Version" filter)?
+function Theme.inPeriod(iso, versionKey)
+	local y, m = Theme.parseDate(iso)
+	if not y then return false end
+	local v = Theme.version(versionKey)
+	if y ~= v.year then return false end
+	local p = partOfMonth(m)
+	if v.year <= 2014 then -- 2013/2014 only have Early and Late: Early covers Jan-Aug
+		return (v.part == 1 and p <= 2) or (v.part == 3 and p == 3)
+	end
+	return p == v.part
+end
+
+-- Look of each version. Colours are this hub's own period-style palette.
+local base = {
+	font = Enum.Font.SourceSans, fontBold = Enum.Font.SourceSansBold, fontLight = Enum.Font.SourceSansLight,
+	bg = hex("#e3e3e3"), card = hex("#ffffff"), text = hex("#191919"), sub = hex("#757575"), line = hex("#d6d6d6"),
+	link = hex("#00a2ff"), play = hex("#02b757"), playText = hex("#ffffff"), button = hex("#00a2ff"),
+	tabBg = hex("#f7f7f7"), tabIdle = hex("#b8b8b8"), headerText = hex("#ffffff"),
+	corner = 3, cardStroke = false, gloss = false, uppercaseTabs = true,
+}
+local function style(over)
+	local s = {}
+	for k, v in pairs(base) do s[k] = v end
+	for k, v in pairs(over) do s[k] = v end
+	return s
+end
+
+-- 2015 colour-codes each section's header.
+local SECTION_2015 = {
+	home = hex("#1e7fd6"), games = hex("#5cb85c"), catalog = hex("#5cb85c"), avatar = hex("#f0932b"),
+	friends = hex("#4fb0f0"), profile = hex("#4fb0f0"), more = hex("#1c1c1c"), settings = hex("#1e7fd6"),
+	groups = hex("#1c1c1c"), inventory = hex("#1c1c1c"),
+}
+
+function Theme.style(versionKey)
+	local v = Theme.version(versionKey)
+	if v.year == 2013 then
+		return style({
+			family = 2013, nav = "drawer", header = hex("#1d4f8c"), header2 = hex("#123864"), gloss = true,
+			font = Enum.Font.Arimo, fontBold = Enum.Font.ArimoBold, fontLight = Enum.Font.Arimo,
+			bg = hex("#d4d4d4"), cardStroke = true, line = hex("#b5b5b5"), link = hex("#1b5fae"),
+			play = hex("#3c9c32"), button = hex("#2a6cbc"), corner = 4, avatarTab = "Character",
+		})
+	elseif v.year == 2014 then
+		return style({
+			family = 2014, nav = "drawer", header = hex("#2b72c2"), bg = hex("#ebebeb"), cardStroke = true,
+			line = hex("#d0d0d0"), link = hex("#2b72c2"), button = hex("#2b72c2"), play = hex("#3fae49"),
+			avatarTab = "Character",
+		})
+	elseif v.year == 2015 then
+		return style({
+			family = 2015, nav = "tabs", header = SECTION_2015.home, sectionColors = SECTION_2015,
+			tabs = { "home", "games", "friends", "more" }, avatarTab = "Character", link = hex("#1e7fd6"),
+			button = hex("#1e7fd6"),
+		})
+	elseif v.year == 2016 then
+		return style({
+			family = 2016, nav = "tabs", header = hex("#0074bd"), link = hex("#0074bd"), button = hex("#0074bd"),
+			tabs = (v.part == 1) and { "home", "games", "friends", "more" } or { "home", "games", "avatar", "more" },
+			avatarTab = "Avatar",
+		})
+	end
+	return style({
+		family = 2017, nav = "tabs", header = hex("#00a2ff"), tabs = { "home", "games", "avatar", "more" },
+		avatarTab = "Avatar", tabActive = hex("#00a2ff"),
+	})
+end
+
+-- Header colour for a page (2015 colours each section).
+function Theme.headerFor(st, section)
+	if st.sectionColors and st.sectionColors[section] then return st.sectionColors[section] end
+	return st.header
+end
+
+-- Xbox shell palette
+Theme.Xbox = {
+	bg = hex("#0c2a52"), bg2 = hex("#123c72"), tile = hex("#1b4f8f"), tileHi = hex("#2f78c8"),
+	text = hex("#ffffff"), sub = hex("#a9c2e3"), header = hex("#0a2140"),
+}
+
+return Theme
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX11"><Properties><string name="Name">Icons</string><ProtectedString name="Source"><![CDATA[-- Classic Hub: icons.
+-- With Config.IconSheet set, icons come from one uploaded sprite sheet of Material Design
+-- icons (assets/icons-sheet.png, 10 x 10 cells of 96 px, white). Otherwise emoji are used.
+-- The order of LIST must match tools/make-icons.js.
+
+local Config = require(script.Parent.Config)
+
+local Icons = {}
+
+Icons.CELL = 96
+Icons.COLS = 10
+
+-- { name, emoji fallback }
+Icons.LIST = {
+	{ "home", "🏠" }, { "games", "🎮" }, { "avatar", "🧍" }, { "friends", "👥" }, { "more", "⋯" },
+	{ "search", "🔍" }, { "refresh", "⟳" }, { "back", "‹" }, { "menu", "☰" }, { "settings", "⚙" },
+	{ "catalog", "🛒" }, { "inventory", "🎒" }, { "groups", "🏛" }, { "rules", "📋" }, { "promo", "📣" },
+	{ "club", "🔨" }, { "star", "★" }, { "star_outline", "☆" }, { "thumb_up", "👍" }, { "thumb_down", "👎" },
+	{ "play", "▶" }, { "left", "‹" }, { "right", "›" }, { "expand", "▾" }, { "coin", "🪙" },
+	{ "history", "🕘" }, { "clothing", "👕" }, { "body", "🧍" }, { "face", "🙂" }, { "hat", "🎩" },
+	{ "fullscreen", "⛶" }, { "bell", "🔔" }, { "chat", "💬" }, { "logout", "⎋" }, { "leaderboard", "🏆" },
+	{ "mail", "✉" }, { "palette", "🎨" }, { "close", "✕" }, { "check", "✓" }, { "profile", "👤" },
+	{ "gamepad", "🎮" }, { "brush", "🖌" }, { "people_add", "➕" }, { "badge", "🏅" }, { "music", "🎵" },
+	{ "lock", "🔒" }, { "info", "ℹ" }, { "shirt", "👔" }, { "pants", "👖" }, { "hair", "💇" },
+}
+
+local index = {}
+for i, e in ipairs(Icons.LIST) do index[e[1]] = i end
+
+function Icons.has(name) return index[name] ~= nil end
+
+-- Fill an ImageLabel/ImageButton (or a TextLabel fallback) with an icon.
+-- Returns a GuiObject sized `size` px, coloured `color`.
+function Icons.make(name, size, color)
+	local i = index[name] or 1
+	if Config.IconSheet and Config.IconSheet ~= 0 then
+		local img = Instance.new("ImageLabel")
+		img.BackgroundTransparency = 1
+		img.Size = UDim2.fromOffset(size, size)
+		img.Image = "rbxassetid://" .. tostring(Config.IconSheet)
+		img.ImageRectSize = Vector2.new(Icons.CELL, Icons.CELL)
+		img.ImageRectOffset = Vector2.new(((i - 1) % Icons.COLS) * Icons.CELL, math.floor((i - 1) / Icons.COLS) * Icons.CELL)
+		img.ImageColor3 = color or Color3.new(1, 1, 1)
+		img.ScaleType = Enum.ScaleType.Fit
+		img.Name = "Icon_" .. name
+		return img
+	end
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromOffset(size, size)
+	t.Text = Icons.LIST[i][2]
+	t.TextScaled = true
+	t.Font = Enum.Font.SourceSansBold
+	t.TextColor3 = color or Color3.new(1, 1, 1)
+	t.Name = "Icon_" .. name
+	return t
+end
+
+return Icons
+]]></ProtectedString></Properties></Item></Item></Item>
+<Item class="ServerScriptService" referent="RBX15"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX14"><Properties><string name="Name">ClassicServer</string><ProtectedString name="Source"><![CDATA[-- Classic Hub: server.
+-- Loads real game, user and group data from Roblox's public web APIs, saves each player's
+-- settings, applies avatar changes and teleports players to real games.
+-- Needs: Game Settings > Security > "Allow HTTP Requests" and "Allow Third Party Teleports".
+
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local DataStoreService = game:GetService("DataStoreService")
+local TeleportService = game:GetService("TeleportService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local BadgeService = game:GetService("BadgeService")
+
+local Shared = ReplicatedStorage:WaitForChild("ClassicShared")
+local Config = require(Shared:WaitForChild("Config"))
+
+local remotes = Instance.new("Folder")
+remotes.Name = "ClassicRemotes"
+local Api = Instance.new("RemoteFunction")
+Api.Name = "Api"
+Api.Parent = remotes
+local Push = Instance.new("RemoteEvent")
+Push.Name = "Push"
+Push.Parent = remotes
+remotes.Parent = ReplicatedStorage
+
+---------------------------------------------------------------- web requests
+local cache = {}
+local function api(host, path, ttl)
+	local url = "https://" .. host .. "." .. Config.ApiHost .. path
+	local hit = cache[url]
+	if hit and os.clock() - hit.t < (ttl or 60) then return hit.v end
+	local ok, res = pcall(HttpService.GetAsync, HttpService, url)
+	if not ok then
+		warn("[ClassicHub] request failed:", url, res)
+		if hit then return hit.v end
+		error("Couldn't reach Roblox (" .. host .. "). Is \"Allow HTTP Requests\" on?", 0)
+	end
+	local v = HttpService:JSONDecode(res)
+	cache[url] = { t = os.clock(), v = v }
+	return v
+end
+
+local function chunks(list, n)
+	local out, cur = {}, {}
+	for _, x in ipairs(list) do
+		table.insert(cur, x)
+		if #cur == n then table.insert(out, cur) cur = {} end
+	end
+	if #cur > 0 then table.insert(out, cur) end
+	return out
+end
+
+---------------------------------------------------------------- games
+local games = {}      -- universeId -> game table
+local sorts = {}      -- sortId -> { t, ids }
+local SORT_IDS = { "top-playing-now", "top-trending", "up-and-coming", "fun-with-friends", "top-revisited" }
+local sessionId = HttpService:GenerateGUID(false)
+
+local function loadDetails(ids)
+	local need = {}
+	for _, id in ipairs(ids) do
+		local g = games[id]
+		if not g or not g.created then table.insert(need, id) end
+	end
+	for _, part in ipairs(chunks(need, 50)) do
+		local list = table.concat(part, ",")
+		local okD, d = pcall(api, "games", "/v1/games?universeIds=" .. list, 600)
+		if okD and d.data then
+			for _, x in ipairs(d.data) do
+				local g = games[x.id] or { id = x.id }
+				g.placeId = x.rootPlaceId
+				g.name = x.name
+				g.desc = x.description or ""
+				g.created = x.created
+				g.visits = x.visits or 0
+				g.favs = x.favoritedCount or 0
+				g.maxPlayers = x.maxPlayers or 0
+				g.genre = x.genre_l1 or x.genre or "All"
+				g.playing = x.playing or g.playing or 0
+				if x.creator then
+					g.creator = x.creator.name
+					g.creatorType = x.creator.type
+					g.creatorId = x.creator.id
+				end
+				games[x.id] = g
+			end
+		end
+		local okV, v = pcall(api, "games", "/v1/games/votes?universeIds=" .. list, 600)
+		if okV and v.data then
+			for _, x in ipairs(v.data) do
+				local g = games[x.id]
+				if g then g.up = x.upVotes or 0 g.down = x.downVotes or 0 end
+			end
+		end
+	end
+end
+
+local function getSort(sortId)
+	local s = sorts[sortId]
+	if s and os.clock() - s.t < 120 then return s.ids end
+	local ok, d = pcall(api, "apis", "/explore-api/v1/get-sort-content?sessionId=" .. sessionId .. "&sortId=" .. sortId .. "&device=phone&country=all", 120)
+	local ids = {}
+	if ok and d.games then
+		for _, x in ipairs(d.games) do
+			local g = games[x.universeId] or { id = x.universeId }
+			g.placeId = x.rootPlaceId
+			g.name = x.name
+			g.playing = x.playerCount or 0
+			g.up = x.totalUpVotes or g.up or 0
+			g.down = x.totalDownVotes or g.down or 0
+			games[x.universeId] = g
+			table.insert(ids, x.universeId)
+		end
+	elseif s then
+		return s.ids
+	end
+	loadDetails(ids)
+	sorts[sortId] = { t = os.clock(), ids = ids }
+	return ids
+end
+
+local function pack(ids)
+	local out = {}
+	for _, id in ipairs(ids) do
+		local g = games[id]
+		if g and g.created then table.insert(out, g) end
+	end
+	return out
+end
+
+---------------------------------------------------------------- saved settings
+local store
+pcall(function() store = DataStoreService:GetDataStore("ClassicHub_v1") end)
+local profiles = {}
+local dirty = {}
+
+local function defaults()
+	return {
+		version = Config.DefaultVersion, shell = Config.DefaultShell, recent = {}, status = "",
+		titles = {}, codes = {}, music = false, track = 1, showNewer = false,
+	}
+end
+
+local function loadProfile(plr)
+	local data
+	if store then
+		local ok, v = pcall(store.GetAsync, store, "u" .. plr.UserId)
+		if ok then data = v end
+	end
+	local p = defaults()
+	if type(data) == "table" then
+		for k, v in pairs(data) do p[k] = v end
+	end
+	profiles[plr] = p
+	return p
+end
+
+local function saveProfile(plr)
+	local p = profiles[plr]
+	if not (store and p and dirty[plr]) then return end
+	dirty[plr] = nil
+	pcall(store.SetAsync, store, "u" .. plr.UserId, p)
+end
+
+Players.PlayerAdded:Connect(function(plr)
+	loadProfile(plr)
+	plr.CharacterAdded:Connect(function(char)
+		char.Archivable = true -- lets the client copy it into the avatar preview
+	end)
+end)
+for _, plr in ipairs(Players:GetPlayers()) do
+	loadProfile(plr)
+	if plr.Character then plr.Character.Archivable = true end
+end
+Players.PlayerRemoving:Connect(function(plr)
+	saveProfile(plr)
+	profiles[plr] = nil
+end)
+task.spawn(function()
+	while true do
+		task.wait(60)
+		for plr in pairs(dirty) do saveProfile(plr) end
+	end
+end)
+game:BindToClose(function()
+	for plr in pairs(profiles) do saveProfile(plr) end
+end)
+
+local SAVE_KEYS = { version = "string", shell = "string", status = "string", music = "boolean", track = "number", showNewer = "boolean" }
+
+---------------------------------------------------------------- avatar
+local DESC_STRINGS = { "HatAccessory", "HairAccessory", "FaceAccessory", "NeckAccessory", "ShouldersAccessory", "FrontAccessory", "BackAccessory", "WaistAccessory" }
+local DESC_NUMBERS = { "Shirt", "Pants", "GraphicTShirt", "Face", "Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg" }
+local DESC_COLORS = { "HeadColor", "TorsoColor", "LeftArmColor", "RightArmColor", "LeftLegColor", "RightLegColor" }
+
+local function descToTable(d)
+	local t = {}
+	for _, k in ipairs(DESC_STRINGS) do t[k] = d[k] end
+	for _, k in ipairs(DESC_NUMBERS) do t[k] = d[k] end
+	for _, k in ipairs(DESC_COLORS) do t[k] = d[k] end
+	return t
+end
+
+local function tableToDesc(t, base)
+	local d = base and base:Clone() or Instance.new("HumanoidDescription")
+	for _, k in ipairs(DESC_STRINGS) do
+		local v = t[k]
+		if type(v) == "string" and v:match("^[%d,]*$") and #v < 400 then d[k] = v end
+	end
+	for _, k in ipairs(DESC_NUMBERS) do
+		local v = t[k]
+		if type(v) == "number" and v >= 0 then d[k] = math.floor(v) end
+	end
+	for _, k in ipairs(DESC_COLORS) do
+		if typeof(t[k]) == "Color3" then d[k] = t[k] end
+	end
+	return d
+end
+
+---------------------------------------------------------------- actions
+local A = {}
+local lastCall = {}
+
+function A.init(plr)
+	local p = profiles[plr] or loadProfile(plr)
+	return p
+end
+
+function A.save(plr, key, value)
+	local p = profiles[plr]
+	if not p or SAVE_KEYS[key] ~= typeof(value) then return false end
+	if key == "status" then value = value:sub(1, 120) end
+	p[key] = value
+	dirty[plr] = true
+	return true
+end
+
+function A.sort(plr, sortId)
+	if not table.find(SORT_IDS, sortId) then sortId = "top-playing-now" end
+	return pack(getSort(sortId))
+end
+
+-- Every game we know of (all sorts merged), for "Most Visited", "Top Rated" and search.
+function A.allGames(plr)
+	local seen, ids = {}, {}
+	for _, s in ipairs(SORT_IDS) do
+		for _, id in ipairs(getSort(s)) do
+			if not seen[id] then seen[id] = true table.insert(ids, id) end
+		end
+	end
+	return pack(ids)
+end
+
+function A.game(plr, universeId)
+	universeId = tonumber(universeId)
+	if not universeId then return nil end
+	if not games[universeId] then games[universeId] = { id = universeId } end
+	loadDetails({ universeId })
+	local okV, v = pcall(api, "games", "/v1/games?universeIds=" .. universeId, 30)
+	if okV and v.data and v.data[1] then games[universeId].playing = v.data[1].playing or 0 end
+	return games[universeId]
+end
+
+function A.badges(plr, universeId)
+	local d = api("badges", "/v1/universes/" .. tonumber(universeId) .. "/badges?limit=50&sortOrder=Asc", 600)
+	local out = {}
+	for _, b in ipairs(d.data or {}) do
+		local st = b.statistics or {}
+		table.insert(out, { id = b.id, name = b.displayName or b.name, desc = b.displayDescription or b.description or "",
+			awarded = st.awardedCount or 0, yesterday = st.pastDayAwardedCount or 0, rate = st.winRatePercentage or 0, enabled = b.enabled })
+	end
+	return out
+end
+
+function A.passes(plr, universeId)
+	local d = api("apis", "/game-passes/v1/universes/" .. tonumber(universeId) .. "/game-passes?passView=Full&pageSize=50", 600)
+	local out = {}
+	for _, x in ipairs(d.gamePasses or {}) do
+		table.insert(out, { id = x.id, name = x.displayName or x.name, price = x.price, forSale = x.isForSale, desc = x.displayDescription or x.description or "" })
+	end
+	return out
+end
+
+function A.user(plr, userId)
+	userId = tonumber(userId)
+	local u = api("users", "/v1/users/" .. userId, 600)
+	local function count(path)
+		local ok, d = pcall(api, "friends", "/v1/users/" .. userId .. path, 600)
+		return ok and d.count or nil
+	end
+	return {
+		id = u.id, name = u.name, displayName = u.displayName, about = u.description or "", created = u.created,
+		friends = count("/friends/count"), followers = count("/followers/count"), followings = count("/followings/count"),
+		title = (function()
+			for _, p in ipairs(Players:GetPlayers()) do
+				if p.UserId == userId and profiles[p] then return profiles[p].titles[1] end
+			end
+			return nil
+		end)(),
+	}
+end
+
+function A.creations(plr, userId)
+	local d = api("games", "/v2/users/" .. tonumber(userId) .. "/games?limit=25&sortOrder=Desc", 600)
+	local out = {}
+	for _, x in ipairs(d.data or {}) do
+		table.insert(out, { id = x.id, name = x.name, created = x.created, visits = x.placeVisits or 0, placeId = x.rootPlace and x.rootPlace.id })
+	end
+	return out
+end
+
+function A.hubBadges(plr, userId)
+	local out = {}
+	for _, id in ipairs(Config.HubBadges) do
+		local okI, info = pcall(BadgeService.GetBadgeInfoAsync, BadgeService, id)
+		local okH, has = pcall(BadgeService.UserHasBadgeAsync, BadgeService, tonumber(userId), id)
+		if okI and okH and has then table.insert(out, { id = id, name = info.Name, desc = info.Description }) end
+	end
+	return out
+end
+
+function A.groupSearch(plr, keyword)
+	keyword = tostring(keyword or ""):sub(1, 50)
+	if #keyword < 2 then return {} end
+	local d = api("groups", "/v1/groups/search?keyword=" .. HttpService:UrlEncode(keyword) .. "&limit=25", 300)
+	local out = {}
+	for _, x in ipairs(d.data or {}) do
+		table.insert(out, { id = x.id, name = x.name, members = x.memberCount or 0, desc = x.description or "" })
+	end
+	return out
+end
+
+function A.userId(plr, name)
+	local ok, id = pcall(Players.GetUserIdFromNameAsync, Players, tostring(name):sub(1, 30))
+	if ok then return id end
+	return nil
+end
+
+local function remember(plr, g)
+	local p = profiles[plr]
+	if not p or not g then return end
+	local r = {}
+	table.insert(r, { id = g.id, placeId = g.placeId, name = g.name })
+	for _, x in ipairs(p.recent) do
+		if x.id ~= g.id and #r < 12 then table.insert(r, x) end
+	end
+	p.recent = r
+	dirty[plr] = true
+	saveProfile(plr) -- save now: the player is about to leave
+end
+
+function A.play(plr, universeId)
+	local g = A.game(plr, universeId)
+	if not g or not g.placeId then return false, "Couldn't find that game." end
+	remember(plr, g)
+	local ok, err = pcall(function() TeleportService:TeleportAsync(g.placeId, { plr }) end)
+	if not ok then return false, "Teleport failed: " .. tostring(err) end
+	return true
+end
+
+function A.joinFriend(plr, placeId, jobId, universeId)
+	placeId = tonumber(placeId)
+	if not placeId or type(jobId) ~= "string" then return false end
+	if universeId then pcall(function() remember(plr, A.game(plr, universeId)) end) end
+	local ok, err = pcall(function() TeleportService:TeleportToPlaceInstance(placeId, jobId, plr) end)
+	if not ok then return false, tostring(err) end
+	return true
+end
+
+function A.getAvatar(plr)
+	local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+	if not hum then return nil end
+	return descToTable(hum:GetAppliedDescription())
+end
+
+function A.applyAvatar(plr, t)
+	local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+	if not hum or type(t) ~= "table" then return false end
+	local now = os.clock()
+	if lastCall[plr] and now - lastCall[plr] < 0.4 then task.wait(0.4) end
+	lastCall[plr] = os.clock()
+	local d = tableToDesc(t, hum:GetAppliedDescription())
+	local ok, err = pcall(function() hum:ApplyDescription(d) end)
+	if not ok then return false, tostring(err) end
+	return true, descToTable(hum:GetAppliedDescription())
+end
+
+function A.resetAvatar(plr)
+	local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+	if not hum then return false end
+	local ok, d = pcall(Players.GetHumanoidDescriptionFromUserId, Players, plr.UserId)
+	if not ok then return false end
+	pcall(function() hum:ApplyDescription(d) end)
+	return true, descToTable(hum:GetAppliedDescription())
+end
+
+function A.redeem(plr, code)
+	code = tostring(code or ""):upper():gsub("%s", "")
+	local p = profiles[plr]
+	local c = Config.PromoCodes[code]
+	if not c then return false, "That code isn't valid." end
+	if p.codes[code] then return false, "You already redeemed this code." end
+	p.codes[code] = true
+	if c.title then table.insert(p.titles, 1, c.title) end
+	if c.badgeId then pcall(BadgeService.AwardBadge, BadgeService, plr.UserId, c.badgeId) end
+	dirty[plr] = true
+	return true, c.message or "Code redeemed!"
+end
+
+Api.OnServerInvoke = function(plr, action, ...)
+	local f = A[action]
+	if not f then return { ok = false, err = "Unknown action" } end
+	local res = table.pack(pcall(f, plr, ...))
+	if not res[1] then
+		warn("[ClassicHub]", action, res[2])
+		return { ok = false, err = tostring(res[2]) }
+	end
+	return { ok = true, v = res[2], v2 = res[3] }
+end
+
+-- Warm up the game lists so the first Home page is quick.
+task.spawn(function()
+	for _, s in ipairs(SORT_IDS) do pcall(getSort, s) end
+end)
+]]></ProtectedString></Properties></Item></Item>
+<Item class="StarterPlayer" referent="RBX20"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX19"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX18"><Properties><string name="Name">ClassicClient</string><ProtectedString name="Source"><![CDATA[-- Classic Hub: client app shell.
+-- Builds the phone-app style interface (2013-2017 site versions; iOS, Android or Xbox shell),
+-- routes between pages and talks to the server.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+local GuiService = game:GetService("GuiService")
+local SoundService = game:GetService("SoundService")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+local Shared = ReplicatedStorage:WaitForChild("ClassicShared")
+local Config = require(Shared:WaitForChild("Config"))
+local Theme = require(Shared:WaitForChild("Theme"))
+local UI = require(script:WaitForChild("UI"))
+local new = UI.new
+
+local Remotes = ReplicatedStorage:WaitForChild("ClassicRemotes")
+local ApiRemote = Remotes:WaitForChild("Api")
+
+---------------------------------------------------------------- Roblox UI we don't need
+pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, false) end)
+task.spawn(function()
+	for _ = 1, 20 do
+		if pcall(function() StarterGui:SetCore("TopbarEnabled", false) end) then break end
+		task.wait(0.5)
+	end
+end)
+task.spawn(function()
+	local ok, pm = pcall(function() return require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")) end)
+	if ok and pm then pcall(function() pm:GetControls():Disable() end) end
+end)
+Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
+Workspace.CurrentCamera.CFrame = CFrame.new(0, 200, 0)
+
+---------------------------------------------------------------- app state
+local App = {}
+App.player = player
+App.Config = Config
+App.Theme = Theme
+App.UI = UI
+App.history = {}
+
+function App.api(action, ...)
+	local ok, res = pcall(ApiRemote.InvokeServer, ApiRemote, action, ...)
+	if not ok then return nil, tostring(res) end
+	if not res or not res.ok then return nil, res and res.err or "No answer" end
+	return res.v, res.v2
+end
+
+local function waitForState()
+	for _ = 1, 30 do
+		local s = App.api("init")
+		if s then return s end
+		task.wait(1)
+	end
+	return { version = Config.DefaultVersion, shell = Config.DefaultShell, recent = {}, status = "", titles = {}, codes = {}, music = false, track = 1 }
+end
+
+function App.set(key, value)
+	App.state[key] = value
+	task.spawn(App.api, "save", key, value)
+end
+
+function App.ver() return App.state.version end
+function App.versionInfo() return Theme.version(App.state.version) end
+
+-- Games existing by the chosen site version (unless "show newer games" is on).
+function App.visible(g)
+	if App.state.showNewer then return true end
+	return Theme.existedBy(g.created, App.state.version)
+end
+function App.filterGames(list)
+	local out = {}
+	for _, g in ipairs(list or {}) do
+		if App.visible(g) then table.insert(out, g) end
+	end
+	return out
+end
+
+---------------------------------------------------------------- GUI roots
+local gui = new("ScreenGui", { Name = "ClassicHub", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 10 })
+gui.Parent = player:WaitForChild("PlayerGui")
+App.gui = gui
+
+local function topInset()
+	local inset = GuiService:GetGuiInset()
+	return math.max(inset.Y, 0)
+end
+
+local root, overlay
+local Pages = {}
+for _, m in ipairs(script:WaitForChild("Pages"):GetChildren()) do
+	if m:IsA("ModuleScript") then
+		local ok, mod = pcall(require, m)
+		if ok then
+			for k, v in pairs(mod) do Pages[k] = v end
+		else
+			warn("[ClassicHub] page module failed:", m.Name, mod)
+		end
+	end
+end
+
+---------------------------------------------------------------- toasts
+function App.toast(msg)
+	local T = App.T
+	local t = new("TextLabel", {
+		BackgroundColor3 = Color3.fromRGB(40, 40, 40), BackgroundTransparency = 0.05, TextColor3 = Color3.new(1, 1, 1), Font = T.font, TextSize = 15,
+		Text = msg, TextWrapped = true, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -76),
+		Size = UDim2.new(0.9, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 90, Parent = gui,
+	})
+	UI.corner(4).Parent = t
+	UI.pad(10).Parent = t
+	task.delay(3.5, function()
+		UI.tween(t, 0.3, { BackgroundTransparency = 1, TextTransparency = 1 })
+		task.wait(0.3)
+		t:Destroy()
+	end)
+end
+
+---------------------------------------------------------------- music
+local sound = new("Sound", { Name = "HubMusic", Looped = true, Volume = 0.4, Parent = SoundService })
+function App.updateMusic()
+	local tr = Config.Music[App.state.track or 1] or Config.Music[1]
+	if App.state.music and tr then
+		local id = "rbxassetid://" .. tostring(tr.id)
+		if sound.SoundId ~= id then sound.SoundId = id end
+		if not sound.IsPlaying then sound:Play() end
+	else
+		sound:Stop()
+	end
+end
+
+---------------------------------------------------------------- shell pieces
+local TAB_INFO = {
+	home = { "home", "Home" }, games = { "games", "Games" }, avatar = { "avatar", "Avatar" },
+	friends = { "friends", "Friends" }, more = { "more", "More" },
+}
+local DRAWER = {
+	{ "home", "home", "Home" }, { "games", "games", "Games" }, { "catalog", "catalog", "Catalog" }, { "avatar", "avatar", "Character" },
+	{ "friends", "friends", "Friends" }, { "profile", "profile", "Profile" }, { "inventory", "inventory", "Inventory" },
+	{ "groups", "groups", "Groups" }, { "promo", "promo", "Promocodes" }, { "membership", "club", "Builders Club" }, { "settings", "settings", "Settings" },
+}
+
+local function logo(parent, size)
+	local T = App.T
+	if Config.LogoImage and Config.LogoImage ~= 0 then
+		return new("ImageLabel", { BackgroundTransparency = 1, Image = "rbxassetid://" .. Config.LogoImage, Size = UDim2.fromOffset(size, size), Parent = parent })
+	end
+	local f = new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromOffset(size, size), Parent = parent })
+	UI.corner(math.floor(size * 0.28)).Parent = f
+	new("TextLabel", {
+		BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = Config.HubName:sub(1, 1), Font = Enum.Font.GothamBlack,
+		TextScaled = true, TextColor3 = T.header, Parent = f,
+	}, { UI.pad(2) })
+	return f
+end
+App.logo = logo
+
+local function sectionOf(route)
+	local p = Pages[route]
+	return p and p.section or route
+end
+
+local function headerColor(route)
+	return Theme.headerFor(App.T, sectionOf(route))
+end
+
+local function buildHeader(parent, route, title)
+	local T = App.T
+	local shell = App.state.shell
+	local inset = topInset()
+	local color = headerColor(route)
+	local h = 48
+	local bar = new("Frame", { Name = "Header", BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, inset + h), ZIndex = 5, Parent = parent })
+	if T.gloss then
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.18), T.header2 or color) }).Parent = bar
+	end
+	-- status/top-bar strip: a little darker
+	new("Frame", { BackgroundColor3 = color:Lerp(Color3.new(0, 0, 0), 0.25), BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, inset), ZIndex = 5, Parent = bar })
+	local row = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, inset), Size = UDim2.new(1, 0, 0, h), ZIndex = 6, Parent = bar })
+	local left = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0.5, 0, 1, 0), ZIndex = 6, Parent = row })
+	UI.list(2, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center).Parent = left
+	UI.pad(0, 6).Parent = left
+	local right = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.5, 0, 1, 0), ZIndex = 6, Parent = row })
+	UI.list(0, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center).Parent = right
+	UI.pad(0, 4).Parent = right
+
+	local canBack = #App.history > 1
+	local titleText = new("TextLabel", {
+		BackgroundTransparency = 1, Text = title, Font = T.family >= 2015 and T.font or T.fontBold, TextSize = 19, TextColor3 = T.headerText,
+		Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 6, LayoutOrder = 10,
+	})
+
+	if T.nav == "drawer" then
+		if canBack then
+			UI.iconButton(left, "back", 24, T.headerText, App.back, { LayoutOrder = 1, ZIndex = 6 })
+		else
+			UI.iconButton(left, "menu", 24, T.headerText, App.toggleDrawer, { LayoutOrder = 1, ZIndex = 6 })
+		end
+		titleText.Parent = left
+	elseif shell == "iOS" then
+		UI.iconButton(left, "back", 24, canBack and T.headerText or T.headerText:Lerp(color, 0.6), App.back, { LayoutOrder = 1, ZIndex = 6 })
+		UI.iconButton(left, "refresh", 22, T.headerText, App.refresh, { LayoutOrder = 2, ZIndex = 6 })
+		titleText.Parent = row
+		titleText.AnchorPoint = Vector2.new(0.5, 0)
+		titleText.Position = UDim2.fromScale(0.5, 0)
+		titleText.Font = T.fontBold
+		titleText.TextSize = 17
+	else -- Android
+		if canBack then
+			UI.iconButton(left, "back", 24, T.headerText, App.back, { LayoutOrder = 1, ZIndex = 6 })
+		end
+		local lg = logo(left, 24)
+		lg.LayoutOrder = 2
+		lg.ZIndex = 6
+		new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(8, 1), LayoutOrder = 3, Parent = left })
+		titleText.Parent = left
+	end
+	if route == "home" or route == "games" or route == "catalog" or route == "friends" then
+		UI.iconButton(right, "search", 24, T.headerText, function() App.go("search", { from = route }) end, { LayoutOrder = 1, ZIndex = 6 })
+	end
+	UI.iconButton(right, "coin", 24, T.headerText, function() App.go("membership") end, { LayoutOrder = 2, ZIndex = 6 })
+	if T.family >= 2015 then
+		UI.iconButton(right, shell == "iOS" and "menu" or "bell", 24, T.headerText, function()
+			if shell == "iOS" then App.go("more") else App.go("friends", { tab = "requests" }) end
+		end, { LayoutOrder = 3, ZIndex = 6 })
+	end
+	return bar
+end
+
+local function buildTabs(parent, route)
+	local T = App.T
+	local bar = new("Frame", { Name = "Tabs", BackgroundColor3 = T.tabBg, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 54), ZIndex = 5, Parent = parent })
+	new("Frame", { BackgroundColor3 = T.line, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 1), ZIndex = 5, Parent = bar })
+	UI.list(0, Enum.FillDirection.Horizontal).Parent = bar
+	local sec = sectionOf(route)
+	for i, key in ipairs(T.tabs) do
+		local info = TAB_INFO[key]
+		local label = info[2]
+		if key == "avatar" then label = T.avatarTab end
+		local on = (sec == key) or (key == "more" and (Pages[route] and Pages[route].underMore))
+		local activeColor = T.tabActive or Theme.headerFor(T, key)
+		local col = on and activeColor or T.tabIdle
+		local b = new("TextButton", { BackgroundTransparency = 1, Text = "", Size = UDim2.new(1 / #T.tabs, 0, 1, 0), LayoutOrder = i, ZIndex = 5, Parent = bar,
+			Activated = function() App.go(key, nil, "root") end })
+		UI.icon(b, info[1], 26, col, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), ZIndex = 6 })
+		new("TextLabel", {
+			BackgroundTransparency = 1, Text = T.uppercaseTabs and label:upper() or label, Font = T.fontBold, TextSize = 10, TextColor3 = col,
+			Position = UDim2.new(0, 0, 0, 35), Size = UDim2.new(1, 0, 0, 12), ZIndex = 6, Parent = b,
+		})
+		if on and T.family == 2015 then
+			new("Frame", { BackgroundColor3 = activeColor, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 3), ZIndex = 6, Parent = b })
+		end
+	end
+	return bar
+end
+
+local drawer
+function App.toggleDrawer()
+	if drawer then drawer:Destroy() drawer = nil return end
+	local T = App.T
+	local route = App.history[#App.history] and App.history[#App.history].route
+	drawer = new("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, Size = UDim2.fromScale(1, 1), ZIndex = 40, Parent = root })
+	drawer.Activated:Connect(App.toggleDrawer)
+	local panel = new("ScrollingFrame", {
+		BackgroundColor3 = T.family == 2013 and Color3.fromRGB(37, 41, 48) or Color3.fromRGB(250, 250, 250), BorderSizePixel = 0,
+		Size = UDim2.new(0.75, 0, 1, 0), Position = UDim2.new(-0.75, 0, 0, 0), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollBarThickness = 0, ZIndex = 41, Parent = drawer,
+	})
+	UI.list(0).Parent = panel
+	UI.tween(panel, 0.2, { Position = UDim2.new(0, 0, 0, 0) })
+	local dark = T.family == 2013
+	local txt = dark and Color3.fromRGB(230, 230, 230) or T.text
+	local me = new("Frame", { BackgroundColor3 = T.header, Size = UDim2.new(1, 0, 0, 96 + topInset()), LayoutOrder = 0, ZIndex = 42, Parent = panel })
+	new("ImageLabel", { BackgroundColor3 = Color3.fromRGB(210, 210, 210), Image = UI.thumb("AvatarHeadShot", player.UserId, 150), Position = UDim2.fromOffset(12, topInset() + 16), Size = UDim2.fromOffset(60, 60), ZIndex = 43, Parent = me }, { UI.corner(30) })
+	new("TextLabel", { BackgroundTransparency = 1, Text = player.DisplayName, Font = T.fontBold, TextSize = 18, TextColor3 = Color3.new(1, 1, 1), TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.fromOffset(84, topInset() + 26), Size = UDim2.new(1, -90, 0, 20), ZIndex = 43, Parent = me })
+	new("TextLabel", { BackgroundTransparency = 1, Text = "@" .. player.Name, Font = T.font, TextSize = 14, TextColor3 = Color3.fromRGB(220, 230, 245), TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.fromOffset(84, topInset() + 48), Size = UDim2.new(1, -90, 0, 18), ZIndex = 43, Parent = me })
+	for i, d in ipairs(DRAWER) do
+		local on = route == d[1]
+		local label = d[3]
+		if d[1] == "avatar" then label = T.avatarTab end
+		local b = new("TextButton", {
+			BackgroundColor3 = on and (dark and Color3.fromRGB(55, 62, 74) or Color3.fromRGB(228, 238, 250)) or panel.BackgroundColor3, AutoButtonColor = true,
+			Text = "", Size = UDim2.new(1, 0, 0, 46), LayoutOrder = i, ZIndex = 42, Parent = panel,
+			Activated = function() App.toggleDrawer() App.go(d[1], nil, "root") end,
+		})
+		UI.icon(b, d[2], 24, on and T.link or (dark and Color3.fromRGB(180, 186, 196) or T.sub), { Position = UDim2.fromOffset(16, 11), ZIndex = 43 })
+		new("TextLabel", { BackgroundTransparency = 1, Text = label, Font = on and T.fontBold or T.font, TextSize = 17, TextColor3 = txt, TextXAlignment = Enum.TextXAlignment.Left,
+			Position = UDim2.fromOffset(56, 0), Size = UDim2.new(1, -60, 1, 0), ZIndex = 43, Parent = b })
+		new("Frame", { BackgroundColor3 = dark and Color3.fromRGB(50, 54, 62) or T.line, BorderSizePixel = 0, Position = UDim2.new(0, 56, 1, -1), Size = UDim2.new(1, -56, 0, 1), ZIndex = 43, Parent = b })
+	end
+end
+
+---------------------------------------------------------------- rendering
+local renderToken = 0
+function App.token() return renderToken end
+function App.alive(tok) return tok == renderToken end
+
+function App.render()
+	renderToken = renderToken + 1
+	if drawer then drawer:Destroy() drawer = nil end
+	App.T = Theme.style(App.state.version)
+	UI.T = App.T
+	local entry = App.history[#App.history] or { route = "home", params = {} }
+	local route, params = entry.route, entry.params or {}
+	local page = Pages[route] or Pages.home
+	if root then root:Destroy() end
+
+	if App.state.shell == "Xbox" and Pages.xbox then
+		root = new("Frame", { Name = "Root", BackgroundColor3 = Theme.Xbox.bg, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Parent = gui })
+		overlay = root
+		App.overlay = root
+		Pages.xbox.build(App, root, route, params, page)
+		return
+	end
+
+	local T = App.T
+	root = new("Frame", { Name = "Root", BackgroundColor3 = T.bg, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Parent = gui })
+	overlay = root
+	App.overlay = root
+	local title = page.title
+	if type(title) == "function" then title = title(App, params) end
+	if route == "avatar" then title = T.avatarTab end
+	local header = buildHeader(root, route, title or "")
+	local tabsH = 0
+	if T.nav == "tabs" then
+		buildTabs(root, route)
+		tabsH = 54
+	end
+	local top = header.Size.Y.Offset
+	local scroll = new("ScrollingFrame", {
+		Name = "Page", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -(top + tabsH)),
+		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, ScrollBarImageColor3 = Color3.fromRGB(150, 150, 150),
+		Parent = root,
+	})
+	App.scroll = scroll
+	local content = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = scroll })
+	UI.list(page.gap or 10).Parent = content
+	if not page.noPad then UI.pad(10, 8, 16, 8).Parent = content end
+	local ok, err = pcall(page.build, App, content, params)
+	if not ok then
+		warn("[ClassicHub] page error:", route, err)
+		UI.text(content, "Something went wrong on this page.", 16, { bold = true })
+		UI.text(content, tostring(err), 13, { color = T.sub })
+	end
+end
+
+-- Run something that loads data; shows the spinner until it finishes, unless the page changed.
+function App.load(parent, fn)
+	local tok = renderToken
+	local sp = UI.spinner(parent)
+	task.spawn(function()
+		local ok, err = pcall(fn, function() return tok == renderToken end)
+		if tok ~= renderToken then return end
+		if sp.Parent then sp:Destroy() end
+		if not ok then
+			warn("[ClassicHub]", err)
+			UI.text(parent, "Couldn't load this right now.", 15, { bold = true })
+			UI.text(parent, tostring(err), 13, { color = App.T.sub })
+		end
+	end)
+end
+
+function App.go(route, params, mode)
+	if mode == "root" then
+		App.history = { { route = route, params = params or {} } }
+	elseif mode == "replace" and #App.history > 0 then
+		App.history[#App.history] = { route = route, params = params or {} }
+	else
+		table.insert(App.history, { route = route, params = params or {} })
+	end
+	App.render()
+end
+
+function App.back()
+	if #App.history > 1 then table.remove(App.history) end
+	App.render()
+end
+
+function App.refresh() App.render() end
+
+-- Settings changes that affect the whole look.
+function App.setVersion(key)
+	App.set("version", key)
+	App.render()
+	App.toast("Site version: " .. Theme.version(key).label)
+end
+function App.setShell(key)
+	App.set("shell", key)
+	App.render()
+end
+
+---------------------------------------------------------------- boot
+App.state = waitForState()
+App.T = Theme.style(App.state.version)
+UI.T = App.T
+
+-- launch screen
+local splash = new("Frame", { BackgroundColor3 = App.T.header, Size = UDim2.fromScale(1, 1), ZIndex = 100, Parent = gui })
+local sl = logo(splash, 96)
+sl.AnchorPoint = Vector2.new(0.5, 0.5)
+sl.Position = UDim2.fromScale(0.5, 0.45)
+sl.ZIndex = 101
+for _, d in ipairs(sl:GetDescendants()) do if d:IsA("GuiObject") then d.ZIndex = 102 end end
+new("TextLabel", { BackgroundTransparency = 1, Text = Config.HubName, Font = Enum.Font.GothamBold, TextSize = 26, TextColor3 = Color3.new(1, 1, 1),
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.45, 64), Size = UDim2.fromOffset(300, 30), ZIndex = 101, Parent = splash })
+
+App.history = { { route = "home", params = {} } }
+App.render()
+App.updateMusic()
+task.delay(1.2, function()
+	UI.tween(splash, 0.35, { BackgroundTransparency = 1 })
+	for _, d in ipairs(splash:GetDescendants()) do
+		if d:IsA("TextLabel") then UI.tween(d, 0.35, { TextTransparency = 1, BackgroundTransparency = 1 }) end
+		if d:IsA("Frame") or d:IsA("ImageLabel") then UI.tween(d, 0.35, { BackgroundTransparency = 1 }) end
+	end
+	task.wait(0.4)
+	splash:Destroy()
+end)
+
+-- Rebuild when the screen turns (phones) so layouts fit.
+local lastSize = Workspace.CurrentCamera.ViewportSize
+Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+	local s = Workspace.CurrentCamera.ViewportSize
+	if math.abs(s.X - lastSize.X) > 40 then lastSize = s App.render() end
+end)
+
+_G.ClassicHub = App
+]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX16"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- Classic Hub: small UI toolkit (instances from tables, themed widgets).
+
+local TweenService = game:GetService("TweenService")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("ClassicShared")
+local Icons = require(Shared:WaitForChild("Icons"))
+
+local UI = {}
+UI.T = nil -- current style, set by the app
+
+-- new("Frame", { Size = ..., Activated = function() end }, { children })
+function UI.new(class, props, children)
+	local o = Instance.new(class)
+	local parent
+	for k, v in pairs(props or {}) do
+		if k == "Parent" then
+			parent = v
+		elseif type(v) == "function" then
+			o[k]:Connect(v)
+		else
+			o[k] = v
+		end
+	end
+	for _, c in ipairs(children or {}) do c.Parent = o end
+	if parent then o.Parent = parent end
+	return o
+end
+local new = UI.new
+
+function UI.corner(r) return new("UICorner", { CornerRadius = UDim.new(0, r or UI.T.corner) }) end
+function UI.stroke(color, th) return new("UIStroke", { Color = color or UI.T.line, Thickness = th or 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) end
+function UI.pad(t, r, b, l)
+	return new("UIPadding", { PaddingTop = UDim.new(0, t), PaddingRight = UDim.new(0, r or t), PaddingBottom = UDim.new(0, b or t), PaddingLeft = UDim.new(0, l or r or t) })
+end
+function UI.list(gap, dir, halign, valign)
+	return new("UIListLayout", {
+		Padding = UDim.new(0, gap or 0), FillDirection = dir or Enum.FillDirection.Vertical, SortOrder = Enum.SortOrder.LayoutOrder,
+		HorizontalAlignment = halign or Enum.HorizontalAlignment.Left, VerticalAlignment = valign or Enum.VerticalAlignment.Top,
+	})
+end
+function UI.grid(cell, gap)
+	return new("UIGridLayout", { CellSize = cell, CellPadding = UDim2.fromOffset(gap or 8, gap or 8), SortOrder = Enum.SortOrder.LayoutOrder })
+end
+
+local order = 0
+local function nextOrder() order = order + 1 return order end
+UI.nextOrder = nextOrder
+
+-- A full-width block that grows with its content.
+function UI.block(parent, props)
+	local f = new("Frame", {
+		BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = nextOrder(), Parent = parent,
+	})
+	for k, v in pairs(props or {}) do f[k] = v end
+	return f
+end
+
+-- White card like the 2015-2017 pages.
+function UI.card(parent, padding)
+	local T = UI.T
+	local f = UI.block(parent, { BackgroundTransparency = 0, BackgroundColor3 = T.card })
+	UI.corner(T.corner).Parent = f
+	if T.cardStroke then UI.stroke(T.line).Parent = f end
+	UI.pad(padding or 10).Parent = f
+	UI.list(6).Parent = f
+	return f
+end
+
+function UI.text(parent, text, size, opts)
+	opts = opts or {}
+	local T = UI.T
+	local font = T.font
+	if opts.bold then font = T.fontBold elseif opts.light then font = T.fontLight end
+	local l = new("TextLabel", {
+		BackgroundTransparency = 1, Text = text, TextSize = size or 16, Font = font, TextColor3 = opts.color or T.text,
+		TextXAlignment = opts.align or Enum.TextXAlignment.Left, TextWrapped = opts.wrap ~= false,
+		Size = opts.size or UDim2.new(1, 0, 0, 0), AutomaticSize = opts.size and Enum.AutomaticSize.None or Enum.AutomaticSize.Y,
+		TextTruncate = opts.truncate and Enum.TextTruncate.AtEnd or Enum.TextTruncate.None, RichText = opts.rich or false,
+		LayoutOrder = opts.order or nextOrder(), Parent = parent,
+	})
+	if opts.truncate then l.TextWrapped = false end
+	return l
+end
+
+function UI.button(parent, text, onClick, opts)
+	opts = opts or {}
+	local T = UI.T
+	local color = opts.color or T.button
+	local b = new("TextButton", {
+		AutoButtonColor = true, BackgroundColor3 = color, Text = text, TextColor3 = opts.textColor or Color3.new(1, 1, 1),
+		Font = T.fontBold, TextSize = opts.textSize or 16, Size = opts.size or UDim2.new(1, 0, 0, 36),
+		LayoutOrder = opts.order or nextOrder(), Parent = parent, Activated = onClick,
+	})
+	UI.corner(T.corner).Parent = b
+	if T.gloss then
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 190, 190)) }).Parent = b
+		UI.stroke(color:Lerp(Color3.new(0, 0, 0), 0.35)).Parent = b
+	end
+	if opts.ghost then
+		b.BackgroundColor3 = T.card
+		b.TextColor3 = color
+		UI.stroke(color).Parent = b
+	end
+	return b
+end
+
+function UI.icon(parent, name, size, color, props)
+	local i = Icons.make(name, size, color)
+	for k, v in pairs(props or {}) do i[k] = v end
+	i.Parent = parent
+	return i
+end
+
+-- Button holding just an icon.
+function UI.iconButton(parent, name, size, color, onClick, props)
+	local b = new("TextButton", { BackgroundTransparency = 1, Text = "", Size = UDim2.fromOffset(size + 12, size + 12), Parent = parent, Activated = onClick })
+	local i = Icons.make(name, size, color)
+	i.AnchorPoint = Vector2.new(0.5, 0.5)
+	i.Position = UDim2.fromScale(0.5, 0.5)
+	i.Parent = b
+	for k, v in pairs(props or {}) do b[k] = v end
+	return b
+end
+
+function UI.image(parent, image, size, props)
+	local i = new("ImageLabel", { BackgroundColor3 = Color3.fromRGB(225, 225, 225), BorderSizePixel = 0, Image = image or "", Size = size, ScaleType = Enum.ScaleType.Crop, LayoutOrder = nextOrder(), Parent = parent })
+	for k, v in pairs(props or {}) do i[k] = v end
+	return i
+end
+
+-- Section title with an optional "See All" button on the right.
+function UI.sectionHeader(parent, title, onSeeAll)
+	local T = UI.T
+	local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = nextOrder(), Parent = parent })
+	new("TextLabel", {
+		BackgroundTransparency = 1, Text = title, Font = T.family >= 2015 and T.fontLight or T.fontBold, TextSize = T.family >= 2015 and 22 or 18,
+		TextColor3 = T.text, TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.new(1, -80, 1, 0), Parent = row,
+	})
+	if onSeeAll then
+		local b = UI.button(row, "See All", onSeeAll, { size = UDim2.fromOffset(64, 24), textSize = 14 })
+		b.AnchorPoint = Vector2.new(1, 0.5)
+		b.Position = UDim2.new(1, 0, 0.5, 0)
+		b.Font = T.font
+	end
+	return row
+end
+
+-- Horizontal scrolling row.
+function UI.hscroll(parent, height)
+	local s = new("ScrollingFrame", {
+		BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, height), CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollingDirection = Enum.ScrollingDirection.X, ScrollBarThickness = 0,
+		LayoutOrder = nextOrder(), Parent = parent,
+	})
+	UI.list(8, Enum.FillDirection.Horizontal).Parent = s
+	return s
+end
+
+-- Three blinking squares, the loading animation from the recording.
+function UI.spinner(parent)
+	local T = UI.T
+	local f = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 60), LayoutOrder = nextOrder(), Parent = parent, Name = "Spinner" })
+	local row = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(64, 14), Parent = f })
+	UI.list(10, Enum.FillDirection.Horizontal).Parent = row
+	local dots = {}
+	for i = 1, 3 do
+		dots[i] = new("Frame", { BackgroundColor3 = T.link, Size = UDim2.fromOffset(14, 14), BorderSizePixel = 0, LayoutOrder = i, Parent = row })
+	end
+	task.spawn(function()
+		local k = 0
+		while f.Parent do
+			k = k % 3 + 1
+			for i, d in ipairs(dots) do d.BackgroundTransparency = (i == k) and 0 or 0.65 end
+			task.wait(0.25)
+		end
+	end)
+	return f
+end
+
+-- Underlined tab strip: tabs = { {key, label}, ... }
+function UI.tabs(parent, tabs, current, onPick)
+	local T = UI.T
+	local bar = new("Frame", { BackgroundColor3 = T.card, Size = UDim2.new(1, 0, 0, 36), LayoutOrder = nextOrder(), Parent = parent })
+	if T.cardStroke then UI.stroke(T.line).Parent = bar end
+	UI.list(0, Enum.FillDirection.Horizontal).Parent = bar
+	for i, t in ipairs(tabs) do
+		local on = t[1] == current
+		local b = new("TextButton", {
+			BackgroundTransparency = 1, Text = t[2], Font = on and T.fontBold or T.font, TextSize = 15, TextColor3 = on and T.text or T.sub,
+			Size = UDim2.new(1 / #tabs, 0, 1, 0), LayoutOrder = i, Parent = bar, Activated = function() onPick(t[1]) end,
+		})
+		if on then
+			new("Frame", { BackgroundColor3 = T.link, BorderSizePixel = 0, Size = UDim2.new(1, -16, 0, 3), Position = UDim2.new(0, 8, 1, -3), Parent = b })
+		end
+	end
+	return bar
+end
+
+-- Dropdown like the recording: a white box with ▾; opens a list with the current item in blue.
+function UI.dropdown(parent, overlayRoot, options, current, onPick, opts)
+	opts = opts or {}
+	local T = UI.T
+	local label = ""
+	for _, o in ipairs(options) do if o[1] == current then label = o[2] end end
+	local b = new("TextButton", {
+		BackgroundColor3 = T.card, Text = "  " .. label, TextXAlignment = Enum.TextXAlignment.Left, Font = T.font, TextSize = 15,
+		TextColor3 = T.text, Size = opts.size or UDim2.new(1, 0, 0, 30), LayoutOrder = nextOrder(), Parent = parent, AutoButtonColor = true,
+	})
+	UI.corner(2).Parent = b
+	UI.stroke(T.line).Parent = b
+	local arrow = UI.icon(b, "expand", 18, T.sub, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0) })
+	arrow.Name = "Arrow"
+	b.Activated:Connect(function()
+		local shade = new("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.6, Size = UDim2.fromScale(1, 1), ZIndex = 50, Parent = overlayRoot })
+		local panel = new("ScrollingFrame", {
+			BackgroundColor3 = T.card, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(0.86, 0, 0, math.min(#options * 34 + 2, 360)), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			ScrollBarThickness = 4, ZIndex = 51, Parent = shade,
+		})
+		UI.corner(3).Parent = panel
+		UI.list(0).Parent = panel
+		local function close() shade:Destroy() end
+		shade.Activated:Connect(close)
+		for i, o in ipairs(options) do
+			local on = o[1] == current
+			local it = new("TextButton", {
+				BackgroundColor3 = on and T.link or T.card, Text = "   " .. o[2], TextXAlignment = Enum.TextXAlignment.Left, Font = T.font, TextSize = 15,
+				TextColor3 = on and Color3.new(1, 1, 1) or T.text, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = i, ZIndex = 52, Parent = panel,
+			})
+			it.Activated:Connect(function() close() onPick(o[1]) end)
+		end
+	end)
+	return b
+end
+
+function UI.textbox(parent, placeholder, text, opts)
+	opts = opts or {}
+	local T = UI.T
+	local b = new("TextBox", {
+		BackgroundColor3 = T.card, PlaceholderText = placeholder or "", Text = text or "", ClearTextOnFocus = false, Font = T.font, TextSize = 15,
+		TextColor3 = T.text, PlaceholderColor3 = T.sub, TextXAlignment = Enum.TextXAlignment.Left, Size = opts.size or UDim2.new(1, 0, 0, 30),
+		LayoutOrder = nextOrder(), Parent = parent,
+	})
+	UI.corner(2).Parent = b
+	UI.stroke(T.line).Parent = b
+	UI.pad(0, 8).Parent = b
+	return b
+end
+
+-- Thin green/red like bar from the game tiles.
+function UI.voteBar(parent, up, down, width)
+	local T = UI.T
+	local total = (up or 0) + (down or 0)
+	local f = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(width or 1, 0, 0, 12), LayoutOrder = nextOrder(), Parent = parent })
+	UI.icon(f, "thumb_up", 11, T.sub, { Position = UDim2.fromOffset(0, 0) })
+	local track = new("Frame", { BackgroundColor3 = T.line, BorderSizePixel = 0, Position = UDim2.new(0, 15, 0.5, -2), Size = UDim2.new(1, -15, 0, 4), Parent = f })
+	local ratio = total > 0 and up / total or 0
+	new("Frame", { BackgroundColor3 = T.sub, BorderSizePixel = 0, Size = UDim2.new(ratio, 0, 1, 0), Parent = track })
+	return f
+end
+
+function UI.fmt(n)
+	n = tonumber(n) or 0
+	if n >= 1e9 then return string.format("%.1fB", n / 1e9) end
+	if n >= 1e6 then return string.format("%.1fM", n / 1e6) end
+	if n >= 1e4 then return string.format("%.1fK", n / 1e3) end
+	local s = tostring(math.floor(n))
+	local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	return (out:gsub("^,", ""))
+end
+
+function UI.tween(o, t, props)
+	local tw = TweenService:Create(o, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
+	tw:Play()
+	return tw
+end
+
+-- Thumbnail content ids (rbxthumb) for real Roblox images.
+function UI.thumb(kind, id, size)
+	return string.format("rbxthumb://type=%s&id=%s&w=%d&h=%d", kind, tostring(id), size, size)
+end
+
+return UI
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX17"><Properties><string name="Name">Pages</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Avatar</string><ProtectedString name="Source"><![CDATA[-- Classic Hub pages: Avatar editor, Catalog, catalog item, Inventory.
+-- Uses Roblox's AvatarEditorService: real catalog search, your real inventory (after you allow it),
+-- try-on in the hub, and "Save" through Roblox's own confirmation prompt.
+
+local Players = game:GetService("Players")
+local AvatarEditorService = game:GetService("AvatarEditorService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
+local new = UI.new
+
+local P = {}
+local player = Players.LocalPlayer
+
+---------------------------------------------------------------- item kinds
+-- key, label, icon, Enum.AvatarAssetType name, HumanoidDescription field, multi (comma list)
+local KINDS = {
+	{ "hats", "Hats", "hat", "Hat", "HatAccessory", true },
+	{ "hair", "Hair", "hair", "HairAccessory", "HairAccessory", true },
+	{ "faceacc", "Face Accessories", "face", "FaceAccessory", "FaceAccessory", true },
+	{ "neck", "Neck", "hat", "NeckAccessory", "NeckAccessory", true },
+	{ "shoulder", "Shoulder", "hat", "ShoulderAccessory", "ShouldersAccessory", true },
+	{ "front", "Front", "hat", "FrontAccessory", "FrontAccessory", true },
+	{ "back", "Back", "hat", "BackAccessory", "BackAccessory", true },
+	{ "waist", "Waist", "hat", "WaistAccessory", "WaistAccessory", true },
+	{ "shirts", "Shirts", "shirt", "Shirt", "Shirt", false },
+	{ "pants", "Pants", "pants", "Pants", "Pants", false },
+	{ "tshirts", "T-Shirts", "clothing", "TShirt", "GraphicTShirt", false },
+	{ "faces", "Faces", "face", "Face", "Face", false },
+	{ "heads", "Heads", "body", "Head", "Head", false },
+}
+local KIND = {}
+for _, k in ipairs(KINDS) do KIND[k[1]] = { key = k[1], label = k[2], icon = k[3], assetType = k[4], field = k[5], multi = k[6] } end
+P._KINDS = KINDS
+
+local BODY = { "HeadColor", "TorsoColor", "LeftArmColor", "RightArmColor", "LeftLegColor", "RightLegColor" }
+local BODY_LABEL = { HeadColor = "Head", TorsoColor = "Torso", LeftArmColor = "Left Arm", RightArmColor = "Right Arm", LeftLegColor = "Left Leg", RightLegColor = "Right Leg" }
+local SKIN = {
+	"#5a3c2b", "#7c5133", "#a0785a", "#cc8e69", "#eab89d", "#4a3b31", "#69472e", "#b08e3e", "#c6a46c", "#d7c59a",
+	"#8f6a63", "#a34b4b", "#da867a", "#ffc9c9", "#ff98dc", "#3c5aa8", "#6d9ed9", "#b4d2e4", "#84b6c2", "#5b9a5a",
+	"#a1c48c", "#f2f3f3", "#a3a2a5", "#636262", "#1b2a35", "#f5cd30", "#fdea8d", "#e29b40", "#c4281c", "#6b327c",
+}
+
+---------------------------------------------------------------- avatar state shared by pages
+local A = { desc = nil, recent = {}, invAllowed = nil }
+P._A = A
+
+local function hasId(list, id)
+	for x in tostring(list or ""):gmatch("%d+") do if tonumber(x) == id then return true end end
+	return false
+end
+local function wearing(id, kind)
+	if not A.desc or not kind then return false end
+	local v = A.desc[kind.field]
+	if kind.multi then return hasId(v, id) end
+	return v == id
+end
+
+local function ensureDesc(App)
+	if not A.desc then
+		A.desc = App.api("getAvatar")
+	end
+	return A.desc
+end
+
+-- Rebuild the 3D preview from your character.
+local previews = {}
+local function refreshPreviews()
+	for vp, cam in pairs(previews) do
+		if not vp.Parent then
+			previews[vp] = nil
+		else
+			local wm = vp:FindFirstChildOfClass("WorldModel")
+			wm:ClearAllChildren()
+			local char = player.Character
+			if char then pcall(function() char.Archivable = true end) end
+			if char then
+				local ok, clone = pcall(function() return char:Clone() end)
+				if ok and clone then
+					for _, d in ipairs(clone:GetDescendants()) do
+						if d:IsA("Script") or d:IsA("LocalScript") or d:IsA("Sound") then d:Destroy() end
+					end
+					local hrp = clone:FindFirstChild("HumanoidRootPart")
+					if hrp then
+						for _, p in ipairs(clone:GetDescendants()) do if p:IsA("BasePart") then p.Anchored = true end end
+						clone:PivotTo(CFrame.new(0, 3, 0) * CFrame.Angles(0, math.rad(180) + (vp:GetAttribute("Yaw") or 0), 0))
+					end
+					clone.Parent = wm
+					cam.CFrame = CFrame.lookAt(Vector3.new(0, 4, -10.5), Vector3.new(0, 3, 0))
+				end
+			end
+		end
+	end
+end
+P._refreshPreviews = refreshPreviews
+
+local function preview(App, parent, height)
+	local T = App.T
+	local vp = new("ViewportFrame", {
+		BackgroundColor3 = Color3.fromRGB(242, 242, 242), Size = UDim2.new(1, 0, 0, height), LayoutOrder = UI.nextOrder(), Parent = parent,
+		Ambient = Color3.fromRGB(170, 170, 170), LightColor = Color3.new(1, 1, 1), LightDirection = Vector3.new(-1, -1, 1),
+	})
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(205, 205, 205)), Parent = vp })
+	-- floor disc like the recording's stage
+	new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.86),
+		Size = UDim2.new(0.55, 0, 0, 34), ZIndex = 0, Parent = vp }, { UI.corner(200) })
+	new("WorldModel", { Parent = vp })
+	local cam = new("Camera", { FieldOfView = 40, Parent = vp })
+	vp.CurrentCamera = cam
+	previews[vp] = cam
+	-- drag to turn
+	local drag
+	vp.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then drag = i.Position.X end
+	end)
+	vp.InputChanged:Connect(function(i)
+		if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+			vp:SetAttribute("Yaw", (vp:GetAttribute("Yaw") or 0) + (i.Position.X - drag) * 0.015)
+			drag = i.Position.X
+			local m = vp:FindFirstChildOfClass("WorldModel"):FindFirstChildOfClass("Model")
+			if m then m:PivotTo(CFrame.new(0, 3, 0) * CFrame.Angles(0, math.rad(180) + vp:GetAttribute("Yaw"), 0)) end
+		end
+	end)
+	vp.InputEnded:Connect(function() drag = nil end)
+	vp.Active = true
+	refreshPreviews()
+	return vp
+end
+P._preview = preview
+
+local busy = false
+local function apply(App, changes, after)
+	if busy then return end
+	busy = true
+	local t = table.clone(ensureDesc(App) or {})
+	for k, v in pairs(changes) do t[k] = v end
+	local ok, newDesc = App.api("applyAvatar", t)
+	busy = false
+	if ok then
+		A.desc = newDesc or t
+		task.delay(0.35, refreshPreviews)
+		task.delay(1.2, refreshPreviews)
+	else
+		App.toast("Couldn't change your avatar: " .. tostring(newDesc))
+	end
+	if after then after() end
+end
+
+local function toggleItem(App, id, kind, name, after)
+	ensureDesc(App)
+	if not A.desc then App.toast("Your character hasn't loaded yet.") return end
+	local changes = {}
+	if kind.multi then
+		local ids = {}
+		local on = hasId(A.desc[kind.field], id)
+		for x in tostring(A.desc[kind.field] or ""):gmatch("%d+") do
+			if tonumber(x) ~= id then table.insert(ids, x) end
+		end
+		if not on then table.insert(ids, tostring(id)) end
+		changes[kind.field] = table.concat(ids, ",")
+	else
+		changes[kind.field] = (A.desc[kind.field] == id) and 0 or id
+	end
+	table.insert(A.recent, 1, { id = id, kind = kind.key, name = name })
+	if #A.recent > 30 then table.remove(A.recent) end
+	apply(App, changes, after)
+end
+P._toggleItem = toggleItem
+P._KIND = KIND
+
+local function saveToRoblox(App)
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if not hum then return end
+	local d = hum:FindFirstChildOfClass("HumanoidDescription")
+	d = d and d:Clone() or Instance.new("HumanoidDescription")
+	for k, v in pairs(A.desc or {}) do pcall(function() d[k] = v end) end
+	local ok, err = pcall(function() AvatarEditorService:PromptSaveAvatar(d, hum.RigType) end)
+	if not ok then App.toast("Couldn't open the save prompt: " .. tostring(err)) return end
+	task.spawn(function()
+		local result = AvatarEditorService.PromptSaveAvatarCompleted:Wait()
+		if result == Enum.AvatarPromptResult.Success then App.toast("Saved to your Roblox avatar!")
+		elseif result == Enum.AvatarPromptResult.PermissionDenied then App.toast("Save cancelled.")
+		else App.toast("Roblox couldn't save that look. Items you don't own can't be saved.") end
+	end)
+end
+
+---------------------------------------------------------------- loading item lists
+local function searchCatalog(kind, keyword, sort)
+	local params = CatalogSearchParams.new()
+	params.SearchKeyword = keyword or ""
+	params.AssetTypes = { Enum.AvatarAssetType[kind.assetType] }
+	pcall(function() params.SortType = sort or Enum.CatalogSortType.Relevance end)
+	pcall(function() params.IncludeOffSale = false end)
+	local pages = AvatarEditorService:SearchCatalog(params)
+	return pages:GetCurrentPage(), pages
+end
+P._searchCatalog = searchCatalog
+
+local function askInventory()
+	if A.invAllowed then return true end
+	local ok = pcall(function() AvatarEditorService:PromptAllowInventoryReadAccess() end)
+	if not ok then return false end
+	local result = AvatarEditorService.PromptAllowInventoryReadAccessCompleted:Wait()
+	A.invAllowed = result == Enum.AvatarPromptResult.Success
+	return A.invAllowed
+end
+P._askInventory = askInventory
+
+local function inventory(kind)
+	local pages = AvatarEditorService:GetInventory({ Enum.AvatarAssetType[kind.assetType] })
+	return pages:GetCurrentPage(), pages
+end
+P._inventory = inventory
+
+---------------------------------------------------------------- item tile (green corner = wearing)
+local function itemTile(App, parent, id, name, kind, onTap, size)
+	local T = App.T
+	size = size or 76
+	local on = wearing(id, kind)
+	local b = new("TextButton", { BackgroundColor3 = T.card, Text = "", AutoButtonColor = true, Size = UDim2.fromOffset(size, size), LayoutOrder = UI.nextOrder(), Parent = parent,
+		Activated = onTap })
+	UI.corner(2).Parent = b
+	UI.stroke(on and Color3.fromRGB(2, 183, 87) or T.line, on and 2 or 1).Parent = b
+	new("ImageLabel", { BackgroundTransparency = 1, Image = UI.thumb("Asset", id, 150), Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), Parent = b })
+	if on then
+		local corner = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(22, 22), ClipsDescendants = true, Parent = b })
+		new("Frame", { BackgroundColor3 = Color3.fromRGB(2, 183, 87), BorderSizePixel = 0, Rotation = 45, Position = UDim2.fromOffset(4, -15), Size = UDim2.fromOffset(30, 30), Parent = corner })
+	end
+	return b
+end
+
+---------------------------------------------------------------- Avatar page
+local function categoryBar(App, parent, current, onPick)
+	local T = App.T
+	local s = UI.hscroll(parent, 44)
+	s.BackgroundTransparency = 0
+	s.BackgroundColor3 = T.card
+	UI.pad(4, 6).Parent = s
+	local cats = { { "recent", "Recent", "history" } }
+	for _, k in ipairs(KINDS) do table.insert(cats, { k[1], k[2], k[3] }) end
+	table.insert(cats, { "skin", "Skin Tone", "palette" })
+	for i, c in ipairs(cats) do
+		local on = c[1] == current
+		local b = UI.iconButton(s, c[3], 24, on and Color3.new(1, 1, 1) or T.sub, function() onPick(c[1]) end, { LayoutOrder = i })
+		b.Size = UDim2.fromOffset(36, 36)
+		if on then b.BackgroundTransparency = 0 b.BackgroundColor3 = Color3.fromRGB(246, 136, 6) UI.corner(18).Parent = b end
+	end
+	return s
+end
+
+local function avatarModern(App, root, params)
+	local T = App.T
+	local cat = params.cat or "recent"
+	local src = params.src or "mine"
+	preview(App, root, 230)
+	local tools = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 32), LayoutOrder = UI.nextOrder(), Parent = root })
+	UI.list(6, Enum.FillDirection.Horizontal).Parent = tools
+	UI.button(tools, "Save to Roblox", function() saveToRoblox(App) end, { color = T.play, size = UDim2.new(0.5, -3, 1, 0), textSize = 14 })
+	UI.button(tools, "Reset", function()
+		local ok, d = App.api("resetAvatar")
+		if ok then A.desc = d task.delay(0.4, refreshPreviews) App.toast("Back to your saved Roblox avatar.") end
+	end, { ghost = true, size = UDim2.new(0.5, -3, 1, 0), textSize = 14 })
+	categoryBar(App, root, cat, function(k) App.go("avatar", { cat = k, src = src }, "replace") end)
+
+	if cat == "skin" then
+		UI.text(root, "SKIN TONE", 13, { color = T.sub })
+		local grid = UI.block(root)
+		UI.grid(UDim2.fromOffset(52, 52), 10).Parent = grid
+		local cur = A.desc and A.desc.HeadColor
+		for _, h in ipairs(SKIN) do
+			local c = App.Theme.hex(h)
+			local b = new("TextButton", { BackgroundColor3 = c, Text = "", AutoButtonColor = true, LayoutOrder = UI.nextOrder(), Parent = grid,
+				Activated = function()
+					local ch = {}
+					for _, p in ipairs(BODY) do ch[p] = c end
+					apply(App, ch, function() App.render() end)
+				end }, { UI.corner(26) })
+			if cur and (cur.R - c.R) ^ 2 + (cur.G - c.G) ^ 2 + (cur.B - c.B) ^ 2 < 0.0005 then UI.stroke(T.link, 3).Parent = b end
+		end
+		return
+	end
+
+	if cat == "recent" then
+		UI.text(root, "RECENT", 13, { color = T.sub })
+		local grid = UI.block(root)
+		UI.grid(UDim2.fromOffset(76, 76), 8).Parent = grid
+		ensureDesc(App)
+		-- what you're wearing now, then what you tried this visit
+		local seen, n = {}, 0
+		local function add(id, kind)
+			if seen[id] or id == 0 then return end
+			seen[id] = true
+			n = n + 1
+			itemTile(App, grid, id, "", kind, function() toggleItem(App, id, kind, "", App.render) end)
+		end
+		for _, k in ipairs(KINDS) do
+			local kind = KIND[k[1]]
+			local v = A.desc and A.desc[kind.field]
+			if kind.multi then
+				for x in tostring(v or ""):gmatch("%d+") do add(tonumber(x), kind) end
+			elseif type(v) == "number" and v > 0 then add(v, kind) end
+		end
+		for _, r in ipairs(A.recent) do add(r.id, KIND[r.kind]) end
+		if n == 0 then UI.text(root, "Pick a category above to start dressing up.", 14, { color = T.sub }) end
+		return
+	end
+
+	local kind = KIND[cat]
+	UI.tabs(root, { { "mine", "My " .. kind.label }, { "shop", "Try from Catalog" } }, src, function(k) App.go("avatar", { cat = cat, src = k }, "replace") end)
+	local grid = UI.block(root)
+	UI.grid(UDim2.fromOffset(76, 76), 8).Parent = grid
+	App.load(root, function(alive)
+		ensureDesc(App)
+		local items
+		if src == "mine" then
+			if not askInventory() then
+				if alive() then UI.text(root, "Allow the hub to see your inventory to list your items here. You can still try items from the catalog.", 14, { color = T.sub }) end
+				return
+			end
+			items = inventory(kind)
+		else
+			items = searchCatalog(kind, "", Enum.CatalogSortType.MostFavorited)
+		end
+		if not alive() then return end
+		for _, it in ipairs(items or {}) do
+			local id = it.AssetId or it.Id
+			if id then itemTile(App, grid, id, it.Name, kind, function() toggleItem(App, id, kind, it.Name, App.render) end) end
+		end
+		if #(items or {}) == 0 then UI.text(root, "Nothing here yet.", 14, { color = T.sub }) end
+	end)
+end
+
+-- 2013-2015: the older "Character Customizer" layout with Wear / Remove buttons and body colours.
+local function avatarClassic(App, root, params)
+	local T = App.T
+	local cat = params.cat or "hats"
+	UI.text(root, "Character Customizer", 24, { light = T.family >= 2015, bold = T.family < 2015 })
+	preview(App, root, 220)
+	local tools = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = UI.nextOrder(), Parent = root })
+	UI.list(6, Enum.FillDirection.Horizontal).Parent = tools
+	UI.button(tools, "Save to Roblox", function() saveToRoblox(App) end, { color = T.play, size = UDim2.new(0.5, -3, 1, 0), textSize = 14 })
+	UI.button(tools, "Reset", function()
+		local ok, d = App.api("resetAvatar")
+		if ok then A.desc = d task.delay(0.4, refreshPreviews) end
+	end, { ghost = true, size = UDim2.new(0.5, -3, 1, 0), textSize = 14 })
+
+	-- category links like the old site: Hats  T-Shirts  Shirts  Pants ...
+	local links = UI.block(root)
+	UI.grid(UDim2.fromOffset(84, 22), 4).Parent = links
+	for _, k in ipairs(KINDS) do
+		local on = k[1] == cat
+		local b = new("TextButton", { BackgroundColor3 = on and T.link or T.card, Text = k[2], Font = T.font, TextSize = 13, TextColor3 = on and Color3.new(1, 1, 1) or T.link,
+			LayoutOrder = UI.nextOrder(), Parent = links, Activated = function() App.go("avatar", { cat = k[1] }, "replace") end })
+		UI.corner(2).Parent = b
+	end
+	local kind = KIND[cat]
+
+	local function list(title)
+		UI.sectionHeader(root, title)
+		local g = UI.block(root)
+		UI.grid(UDim2.fromOffset(96, 132), 8).Parent = g
+		return g
+	end
+	local function entry(grid, id, name, label, color)
+		local f = new("Frame", { BackgroundColor3 = T.card, LayoutOrder = UI.nextOrder(), Parent = grid }, { UI.corner(2), UI.stroke(T.line) })
+		new("ImageLabel", { BackgroundTransparency = 1, Image = UI.thumb("Asset", id, 150), Position = UDim2.fromOffset(13, 4), Size = UDim2.fromOffset(70, 70), Parent = f })
+		local b = new("TextButton", { BackgroundColor3 = color, Text = label, Font = T.fontBold, TextSize = 12, TextColor3 = Color3.new(1, 1, 1), Position = UDim2.fromOffset(4, 78), Size = UDim2.new(1, -8, 0, 20), Parent = f,
+			Activated = function() toggleItem(App, id, kind, name, App.render) end })
+		UI.corner(2).Parent = b
+		new("TextLabel", { BackgroundTransparency = 1, Text = name or "", Font = T.font, TextSize = 12, TextColor3 = T.link, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd,
+			Position = UDim2.fromOffset(4, 100), Size = UDim2.new(1, -8, 0, 30), Parent = f })
+	end
+
+	local wearingGrid = list("Wearing")
+	local wardrobe = list("Wardrobe")
+	App.load(root, function(alive)
+		ensureDesc(App)
+		local v = A.desc and A.desc[kind.field]
+		local any = false
+		if kind.multi then
+			for x in tostring(v or ""):gmatch("%d+") do entry(wearingGrid, tonumber(x), "", "Remove", Color3.fromRGB(0, 116, 189)) any = true end
+		elseif type(v) == "number" and v > 0 then entry(wearingGrid, v, "", "Remove", Color3.fromRGB(0, 116, 189)) any = true end
+		if not any then UI.text(wearingGrid, "Nothing", 13, { color = T.sub }) end
+		local items = {}
+		if askInventory() then items = inventory(kind) end
+		if #items == 0 then items = searchCatalog(kind, "", Enum.CatalogSortType.MostFavorited) end
+		if not alive() then return end
+		for _, it in ipairs(items) do
+			local id = it.AssetId or it.Id
+			if id and not wearing(id, kind) then entry(wardrobe, id, it.Name, "Wear", Color3.fromRGB(2, 160, 80)) end
+		end
+	end)
+
+	-- Colors: tap a body part, then a colour
+	UI.sectionHeader(root, "Colors")
+	UI.text(root, "Click a body part to change its color:", 13, { color = T.sub })
+	local partPick = params.part or "TorsoColor"
+	local parts = UI.block(root)
+	UI.grid(UDim2.fromOffset(104, 28), 4).Parent = parts
+	for _, p in ipairs(BODY) do
+		local c = A.desc and A.desc[p] or Color3.fromRGB(200, 200, 200)
+		local on = p == partPick
+		local b = new("TextButton", { BackgroundColor3 = c, Text = BODY_LABEL[p], Font = on and T.fontBold or T.font, TextSize = 13,
+			TextColor3 = (c.R + c.G + c.B > 1.6) and Color3.new(0, 0, 0) or Color3.new(1, 1, 1), LayoutOrder = UI.nextOrder(), Parent = parts,
+			Activated = function() App.go("avatar", { cat = cat, part = p }, "replace") end })
+		UI.stroke(on and T.link or T.line, on and 3 or 1).Parent = b
+	end
+	local pal = UI.block(root)
+	UI.grid(UDim2.fromOffset(30, 30), 4).Parent = pal
+	for _, h in ipairs(SKIN) do
+		local c = App.Theme.hex(h)
+		new("TextButton", { BackgroundColor3 = c, Text = "", LayoutOrder = UI.nextOrder(), Parent = pal,
+			Activated = function() apply(App, { [partPick] = c }, App.render) end }, { UI.stroke(T.line) })
+	end
+end
+
+P.avatar = {
+	title = "Avatar", section = "avatar",
+	build = function(App, root, params)
+		if App.T.family <= 2015 then avatarClassic(App, root, params) else avatarModern(App, root, params) end
+	end,
+}
+
+---------------------------------------------------------------- Catalog
+local CAT_OPTIONS = {
+	{ "featured", "Featured" }, { "hats", "Hats" }, { "hair", "Hair" }, { "faces", "Faces" }, { "faceacc", "Face Accessories" },
+	{ "shirts", "Shirts" }, { "pants", "Pants" }, { "tshirts", "T-Shirts" }, { "heads", "Heads" }, { "neck", "Neck" },
+	{ "shoulder", "Shoulder" }, { "front", "Front" }, { "back", "Back" }, { "waist", "Waist" },
+}
+
+local function priceText(it)
+	local p = it.Price or it.LowestPrice
+	if p == nil then return "Off sale" end
+	if p == 0 then return "Free" end
+	return UI.fmt(p)
+end
+
+P.catalog = {
+	title = "Catalog", section = "catalog", underMore = true, gap = 0, noPad = true,
+	build = function(App, root, params)
+		local T = App.T
+		local cat = params.cat or "featured"
+		local q = params.q or ""
+		local bar = new("Frame", { BackgroundColor3 = T.card, Size = UDim2.new(1, 0, 0, 46), LayoutOrder = UI.nextOrder(), Parent = root })
+		UI.pad(8).Parent = bar
+		UI.list(8, Enum.FillDirection.Horizontal).Parent = bar
+		UI.dropdown(bar, App.overlay, CAT_OPTIONS, cat, function(k) App.go("catalog", { cat = k, q = q }, "replace") end, { size = UDim2.new(0.45, 0, 1, 0) })
+		local box = UI.textbox(bar, "Search", q, { size = UDim2.new(0.55, -8, 1, 0) })
+		box.FocusLost:Connect(function(enter) if enter then App.go("catalog", { cat = cat, q = box.Text }, "replace") end end)
+		local list = UI.block(root)
+		UI.list(0).Parent = list
+		App.load(list, function(alive)
+			local params2 = CatalogSearchParams.new()
+			params2.SearchKeyword = q
+			if cat == "featured" then
+				pcall(function() params2.CategoryFilter = Enum.CatalogCategoryFilter.Featured end)
+				params2.AssetTypes = { Enum.AvatarAssetType.Hat, Enum.AvatarAssetType.FaceAccessory, Enum.AvatarAssetType.HairAccessory, Enum.AvatarAssetType.Face, Enum.AvatarAssetType.BackAccessory }
+			else
+				params2.AssetTypes = { Enum.AvatarAssetType[KIND[cat].assetType] }
+			end
+			pcall(function() params2.IncludeOffSale = false end)
+			local items = AvatarEditorService:SearchCatalog(params2):GetCurrentPage()
+			if not alive() then return end
+			for _, it in ipairs(items) do
+				if it.ItemType == nil or it.ItemType == "Asset" then
+					local row = new("TextButton", { BackgroundColor3 = T.card, AutoButtonColor = true, Text = "", Size = UDim2.new(1, 0, 0, 90), LayoutOrder = UI.nextOrder(), Parent = list,
+						Activated = function() App.go("item", { id = it.Id }) end })
+					new("Frame", { BackgroundColor3 = T.line, BorderSizePixel = 0, Position = UDim2.new(0, 0, 1, -1), Size = UDim2.new(1, 0, 0, 1), Parent = row })
+					new("ImageLabel", { BackgroundTransparency = 1, Image = UI.thumb("Asset", it.Id, 150), Position = UDim2.fromOffset(8, 5), Size = UDim2.fromOffset(80, 80), Parent = row })
+					new("TextLabel", { BackgroundTransparency = 1, Text = it.Name or "?", Font = T.fontBold, TextSize = 15, TextColor3 = T.link, TextXAlignment = Enum.TextXAlignment.Left,
+						TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(100, 12), Size = UDim2.new(1, -110, 0, 18), Parent = row })
+					new("TextLabel", { BackgroundTransparency = 1, Text = "By " .. tostring(it.CreatorName or "?"), Font = T.font, TextSize = 13, TextColor3 = T.sub, TextXAlignment = Enum.TextXAlignment.Left,
+						TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(100, 32), Size = UDim2.new(1, -110, 0, 16), Parent = row })
+					local pr = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(100, 54), Size = UDim2.fromOffset(150, 18), Parent = row })
+					UI.list(3, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center).Parent = pr
+					UI.icon(pr, "coin", 15, Color3.fromRGB(2, 160, 80), { LayoutOrder = 1 })
+					new("TextLabel", { BackgroundTransparency = 1, Text = priceText(it), Font = T.fontBold, TextSize = 14, TextColor3 = Color3.fromRGB(2, 160, 80), Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, Parent = pr })
+				end
+			end
+			if #items == 0 then UI.text(list, "No items found.", 14, { color = T.sub }) end
+		end)
+	end,
+}
+
+local TYPE_TO_KIND = {}
+for _, k in ipairs(KINDS) do TYPE_TO_KIND[k[4]] = KIND[k[1]] end
+local TYPE_ID = { [8] = "Hat", [41] = "HairAccessory", [42] = "FaceAccessory", [43] = "NeckAccessory", [44] = "ShoulderAccessory", [45] = "FrontAccessory",
+	[46] = "BackAccessory", [47] = "WaistAccessory", [11] = "Shirt", [12] = "Pants", [2] = "TShirt", [18] = "Face", [17] = "Head" }
+
+P.item = {
+	title = "Catalog", section = "catalog", underMore = true,
+	build = function(App, root, params)
+		local T = App.T
+		local id = tonumber(params.id)
+		App.load(root, function(alive)
+			local d = AvatarEditorService:GetItemDetails(id, Enum.AvatarItemType.Asset)
+			local owned = false
+			pcall(function() owned = MarketplaceService:PlayerOwnsAsset(player, id) end)
+			local fav = false
+			pcall(function() fav = AvatarEditorService:GetFavorite(id, Enum.AvatarItemType.Asset) end)
+			if not alive() then return end
+			local c = UI.card(root, 12)
+			UI.text(c, d.Name or "?", 24, { light = true })
+			UI.text(c, "By <font color=\"#" .. T.link:ToHex() .. "\">" .. tostring(d.CreatorName or "?") .. "</font>", 13, { rich = true, color = T.sub })
+			local img = UI.image(c, UI.thumb("Asset", id, 420), UDim2.new(1, 0, 0, 220), { BackgroundTransparency = 1 })
+			img.ScaleType = Enum.ScaleType.Fit
+			local pr = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = UI.nextOrder(), Parent = c })
+			UI.list(4, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center).Parent = pr
+			UI.icon(pr, "coin", 20, Color3.fromRGB(2, 160, 80), { LayoutOrder = 1 })
+			new("TextLabel", { BackgroundTransparency = 1, Text = priceText(d), Font = T.font, TextSize = 20, TextColor3 = Color3.fromRGB(2, 160, 80), Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, Parent = pr })
+			if owned then
+				UI.button(c, "Owned", function() end, { color = Color3.fromRGB(160, 160, 160) })
+			else
+				UI.button(c, "Buy", function()
+					local ok, err = pcall(function() MarketplaceService:PromptPurchase(player, id) end)
+					if not ok then App.toast(tostring(err)) end
+				end, { color = T.play })
+			end
+			local typeName = d.AssetType
+			if type(typeName) == "number" then typeName = TYPE_ID[typeName] end
+			local kind = TYPE_TO_KIND[typeName or ""]
+			if kind then
+				UI.button(c, wearing(id, kind) and "Take Off" or "Try On", function()
+					toggleItem(App, id, kind, d.Name, function() App.toast("Changed your avatar in the hub.") App.render() end)
+				end, { ghost = true })
+			end
+			local G = require(script.Parent:WaitForChild("Games"))
+			G._statRow(App, c, "Type", tostring(typeName or "?"))
+			if d.Genres then G._statRow(App, c, "Genres", table.concat(d.Genres, ", ")) end
+			if d.FavoriteCount then G._statRow(App, c, "Favorites", UI.fmt(d.FavoriteCount)) end
+			if d.Description and d.Description ~= "" then UI.text(c, "\"" .. d.Description .. "\"", 14, { color = T.sub }) end
+			UI.button(c, (fav and "★ Favorited" or "☆ Favorite"), function()
+				pcall(function() AvatarEditorService:PromptSetFavorite(id, Enum.AvatarItemType.Asset, not fav) end)
+				task.spawn(function()
+					AvatarEditorService.PromptSetFavoriteCompleted:Wait()
+					App.render()
+				end)
+			end, { ghost = true, color = Color3.fromRGB(230, 160, 10), size = UDim2.new(0, 140, 0, 30), textSize = 14 })
+		end)
+	end,
+}
+
+---------------------------------------------------------------- Inventory
+P.inventory = {
+	title = "Inventory", section = "inventory", underMore = true,
+	build = function(App, root, params)
+		local T = App.T
+		local cat = params.cat or "hats"
+		local page = params.page or 1
+		UI.text(root, "My Inventory", 24, { light = true })
+		UI.text(root, "Category", 18, { light = true, color = T.sub })
+		local opts = {}
+		for _, k in ipairs(KINDS) do table.insert(opts, { k[1], k[2] }) end
+		UI.dropdown(root, App.overlay, opts, cat, function(k) App.go("inventory", { cat = k }, "replace") end)
+		UI.text(root, KIND[cat].label, 18, { light = true })
+		local grid = UI.block(root)
+		UI.grid(UDim2.fromOffset(104, 150), 8).Parent = grid
+		App.load(root, function(alive)
+			if not askInventory() then
+				if alive() then UI.text(root, "Allow the hub to see your inventory to list your items.", 14, { color = T.sub }) end
+				return
+			end
+			local pages = AvatarEditorService:GetInventory({ Enum.AvatarAssetType[KIND[cat].assetType] })
+			for _ = 2, page do
+				if pages.IsFinished then break end
+				pages:AdvanceToNextPageAsync()
+			end
+			local items = pages:GetCurrentPage()
+			if not alive() then return end
+			for _, it in ipairs(items) do
+				local f = new("TextButton", { BackgroundColor3 = T.card, Text = "", LayoutOrder = UI.nextOrder(), Parent = grid,
+					Activated = function() App.go("item", { id = it.AssetId }) end }, { UI.corner(2), UI.stroke(T.line) })
+				new("ImageLabel", { BackgroundTransparency = 1, Image = UI.thumb("Asset", it.AssetId, 150), Position = UDim2.fromOffset(7, 6), Size = UDim2.fromOffset(90, 90), Parent = f })
+				new("TextLabel", { BackgroundTransparency = 1, Text = it.Name or "", Font = T.font, TextSize = 13, TextColor3 = T.text, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd,
+					TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(6, 100), Size = UDim2.new(1, -12, 0, 32), Parent = f })
+			end
+			if #items == 0 then UI.text(root, "You don't have any " .. KIND[cat].label:lower() .. ".", 14, { color = T.sub }) end
+			local nav = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = UI.nextOrder(), Parent = root })
+			UI.list(8, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center).Parent = nav
+			if page > 1 then UI.button(nav, "‹", function() App.go("inventory", { cat = cat, page = page - 1 }, "replace") end, { ghost = true, size = UDim2.fromOffset(34, 28) }) end
+			new("TextLabel", { BackgroundTransparency = 1, Text = "Page " .. page, Font = T.font, TextSize = 14, TextColor3 = T.sub, Size = UDim2.fromOffset(70, 28), LayoutOrder = UI.nextOrder(), Parent = nav })
+			if not pages.IsFinished then UI.button(nav, "›", function() App.go("inventory", { cat = cat, page = page + 1 }, "replace") end, { ghost = true, size = UDim2.fromOffset(34, 28) }) end
+		end)
+	end,
+}
+
+return P
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX2"><Properties><string name="Name">Games</string><ProtectedString name="Source"><![CDATA[-- Classic Hub pages: Home, Games, a game's page, See All lists and Search.
+
+local Players = game:GetService("Players")
+local MarketplaceService = game:GetService("MarketplaceService")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("ClassicShared")
+local Theme = require(Shared:WaitForChild("Theme"))
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
+local new = UI.new
+
+local P = {}
+local player = Players.LocalPlayer
+
+---------------------------------------------------------------- data (cached for a minute)
+local sortCache = {}
+local function getSort(App, id)
+	local c = sortCache[id]
+	if c and os.clock() - c.t < 60 then return c.v end
+	local v, err = App.api(id == "all" and "allGames" or "sort", id)
+	if not v then
+		if c then return c.v end
+		error(err or "No data", 0)
+	end
+	sortCache[id] = { t = os.clock(), v = v }
+	return v
+end
+P._getSort = getSort
+
+local function ratio(g)
+	local t = (g.up or 0) + (g.down or 0)
+	if t == 0 then return 0 end
+	return g.up / t
+end
+
+-- Sort options for the Games page. src = server list; order = local ordering.
+local SORTS = {
+	{ "default", "Default" }, { "popular", "Popular" }, { "featured", "Featured" }, { "rated", "Top Rated" },
+	{ "visited", "Most Visited" }, { "upcoming", "Up-and-Coming" }, { "friends", "Fun with Friends" }, { "revisited", "Top Revisited" },
+}
+local SORT_SRC = {
+	popular = "top-playing-now", featured = "top-trending", upcoming = "up-and-coming", friends = "fun-with-friends",
+	revisited = "top-revisited", rated = "all", visited = "all",
+}
+local SORT_LABEL = {}
+for _, s in ipairs(SORTS) do SORT_LABEL[s[1]] = s[2] end
+
+local function listFor(App, key)
+	local list = App.filterGames(getSort(App, SORT_SRC[key] or "top-playing-now"))
+	if key == "rated" then
+		local out = {}
+		for _, g in ipairs(list) do if (g.up or 0) + (g.down or 0) > 500 then table.insert(out, g) end end
+		table.sort(out, function(a, b) return ratio(a) > ratio(b) end)
+		return out
+	elseif key == "visited" then
+		local out = table.clone(list)
+		table.sort(out, function(a, b) return (a.visits or 0) > (b.visits or 0) end)
+		return out
+	end
+	return list
+end
+P._listFor = listFor
+
+---------------------------------------------------------------- game tile
+local function gameTile(App, parent, g, width)
+	local T = App.T
+	width = width or 104
+	local card = new("TextButton", {
+		BackgroundColor3 = T.card, AutoButtonColor = true, Text = "", Size = UDim2.fromOffset(width, width + 62), LayoutOrder = UI.nextOrder(), Parent = parent,
+		Activated = function() App.go("game", { id = g.id, name = g.name }) end,
+	})
+	UI.corner(T.corner).Parent = card
+	if T.cardStroke then UI.stroke(T.line).Parent = card end
+	local img = new("ImageLabel", { BackgroundColor3 = Color3.fromRGB(210, 210, 210), BorderSizePixel = 0, Image = UI.thumb("GameIcon", g.id, 150), Size = UDim2.fromOffset(width, width), Parent = card })
+	UI.corner(T.corner).Parent = img
+	local period = Theme.periodLabel(g.created)
+	if period ~= "" and T.family >= 2015 then
+		new("TextLabel", {
+			BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, Text = " " .. period .. " ", TextColor3 = Color3.new(1, 1, 1), Font = T.font, TextSize = 11,
+			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.fromOffset(0, 15), AutomaticSize = Enum.AutomaticSize.X, Parent = img,
+		})
+	end
+	local info = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(5, width + 3), Size = UDim2.new(1, -10, 0, 56), Parent = card })
+	UI.list(1).Parent = info
+	UI.text(info, g.name or "?", 13, { truncate = true, size = UDim2.new(1, 0, 0, 16) })
+	UI.text(info, UI.fmt(g.playing or 0) .. " Playing", 12, { color = T.sub, size = UDim2.new(1, 0, 0, 14) })
+	UI.voteBar(info, g.up, g.down)
+	return card
+end
+P._gameTile = gameTile
+
+-- A row of tiles with ‹ › arrows (2016+) and See All.
+local function gameRow(App, parent, title, list, onSeeAll)
+	if #list == 0 then return end
+	local T = App.T
+	UI.sectionHeader(parent, title, onSeeAll)
+	local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 170), LayoutOrder = UI.nextOrder(), Parent = parent })
+	local s = UI.hscroll(holder, 170)
+	s.LayoutOrder = 0
+	for i = 1, math.min(#list, 20) do gameTile(App, s, list[i]) end
+	if T.family >= 2016 and onSeeAll then
+		s.Position = UDim2.fromOffset(18, 0)
+		s.Size = UDim2.new(1, -36, 1, 0)
+		local function arrow(name, x, dir)
+			local b = UI.iconButton(holder, name, 18, T.sub, function()
+				s.CanvasPosition = Vector2.new(math.max(0, s.CanvasPosition.X + dir * (s.AbsoluteSize.X - 20)), 0)
+			end, { Position = UDim2.new(x, x == 0 and -6 or -24, 0.5, -15) })
+			return b
+		end
+		arrow("left", 0, -1)
+		arrow("right", 1, 1)
+	end
+end
+P._gameRow = gameRow
+
+---------------------------------------------------------------- Home
+local function feedCard(App, parent, icon, title, body, link)
+	local T = App.T
+	local c = UI.card(parent, 14)
+	new("Frame", { BackgroundColor3 = T.play, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 2), LayoutOrder = 0, Parent = c })
+	local head = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 1, Parent = c })
+	UI.icon(head, icon, 34, T.play, { Position = UDim2.fromOffset(0, 3) })
+	new("TextLabel", { BackgroundTransparency = 1, Text = title, Font = T.fontLight, TextSize = 24, TextColor3 = T.text, TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.fromOffset(46, 0), Size = UDim2.new(1, -46, 1, 0), Parent = head })
+	local b = UI.text(c, body, 14, { color = T.sub, rich = true })
+	b.LayoutOrder = 2
+	if link then
+		local l = UI.button(c, link[1], link[2], { ghost = true, size = UDim2.new(0, 160, 0, 30), textSize = 14 })
+		l.LayoutOrder = 3
+	end
+	return c
+end
+
+local function friendActivity(App, parent)
+	App.load(parent, function(alive)
+		local ok, list = pcall(function() return player:GetFriendsOnline(50) end)
+		if not alive() then return end
+		local playing = {}
+		if ok then
+			for _, f in ipairs(list) do
+				if f.PlaceId and f.GameId and (f.LocationType == 4 or f.LocationType == 1) then table.insert(playing, f) end
+			end
+		end
+		if #playing == 0 then return end
+		UI.sectionHeader(parent, "Friend Activity")
+		for _, f in ipairs(playing) do
+			local c = UI.card(parent, 8)
+			c:FindFirstChildOfClass("UIListLayout"):Destroy()
+			c.AutomaticSize = Enum.AutomaticSize.None
+			c.Size = UDim2.new(1, 0, 0, 56)
+			new("ImageLabel", { BackgroundColor3 = Color3.fromRGB(210, 210, 210), Image = UI.thumb("AvatarHeadShot", f.VisitorId, 150), Size = UDim2.fromOffset(40, 40), Parent = c }, { UI.corner(20) })
+			new("TextLabel", { BackgroundTransparency = 1, RichText = true, Text = "<b>" .. (f.DisplayName or f.UserName) .. "</b> is playing\n" .. (f.LastLocation or "a game"),
+				Font = App.T.font, TextSize = 14, TextColor3 = App.T.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+				Position = UDim2.fromOffset(50, 0), Size = UDim2.new(1, -120, 1, 0), Parent = c })
+			local j = UI.button(c, "Join", function()
+				App.toast("Joining " .. (f.DisplayName or f.UserName) .. "...")
+				local okJ, err = App.api("joinFriend", f.PlaceId, f.GameId)
+				if not okJ then App.toast("Couldn't join: " .. tostring(err)) end
+			end, { color = App.T.play, size = UDim2.fromOffset(60, 30) })
+			j.AnchorPoint = Vector2.new(1, 0.5)
+			j.Position = UDim2.new(1, 0, 0.5, 0)
+		end
+	end)
+end
+
+P.home = {
+	title = "Home", section = "home",
+	build = function(App, root)
+		local T = App.T
+		if T.family >= 2015 then
+			UI.text(root, "Hello,\n" .. player.DisplayName .. "!", 30, { light = true })
+		else
+			local c = UI.card(root, 10)
+			c:FindFirstChildOfClass("UIListLayout"):Destroy()
+			c.AutomaticSize = Enum.AutomaticSize.None
+			c.Size = UDim2.new(1, 0, 0, 120)
+			new("ImageLabel", { BackgroundColor3 = Color3.fromRGB(235, 235, 235), Image = UI.thumb("Avatar", player.UserId, 150), Size = UDim2.fromOffset(100, 100), Parent = c }, { UI.corner(4) })
+			new("TextLabel", { BackgroundTransparency = 1, Text = "Welcome back,\n" .. player.DisplayName, Font = T.fontBold, TextSize = 20, TextColor3 = T.text,
+				TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(112, 4), Size = UDim2.new(1, -112, 0, 50), Parent = c })
+			local b1 = UI.button(c, "Edit " .. T.avatarTab, function() App.go("avatar") end, { size = UDim2.fromOffset(120, 30), textSize = 14 })
+			b1.Position = UDim2.fromOffset(112, 66)
+		end
+
+		local rows = UI.block(root)
+		UI.list(6).Parent = rows
+		App.load(rows, function(alive)
+			local popular = listFor(App, "popular")
+			if not alive() then return end
+			-- Recently played: what you joined from this hub, newest first
+			local recent = {}
+			local byId = {}
+			for _, g in ipairs(getSort(App, "all")) do byId[g.id] = g end
+			for _, r in ipairs(App.state.recent or {}) do
+				local g = byId[r.id] or { id = r.id, name = r.name, placeId = r.placeId }
+				if App.visible(g) then table.insert(recent, g) end
+			end
+			if not alive() then return end
+			if #recent > 0 then gameRow(App, rows, "Recently Played", recent, function() App.go("gamelist", { recent = true }) end) end
+			gameRow(App, rows, "Popular", popular, function() App.go("gamelist", { sort = "popular" }) end)
+			if T.family <= 2014 then
+				gameRow(App, rows, "Featured", listFor(App, "featured"), function() App.go("gamelist", { sort = "featured" }) end)
+			end
+			if #popular == 0 then
+				UI.text(rows, "None of today's popular games existed yet in " .. App.versionInfo().label .. ". Turn on \"Show newer games\" in Settings > Game to see them anyway.", 14, { color = T.sub })
+			end
+		end)
+
+		if T.family >= 2015 then
+			UI.sectionHeader(root, "My Feed")
+			friendActivity(App, UI.block(root, {}))
+			feedCard(App, root, "gamepad", "Play Games", "Nearly all games here are built by players like you. Here are some of our favorites:",
+				{ "Browse Games", function() App.go("games", nil, "root") end })
+			feedCard(App, root, "brush", "Customize Your Avatar", "Visit the <b>" .. T.avatarTab .. "</b> page to change your look. Find new clothing in the <b>Catalog</b>.",
+				{ "Go to " .. T.avatarTab, function() App.go("avatar", nil, "root") end })
+			feedCard(App, root, "friends", "Make Friends", "Meet other players in-game and send them a friend request. Search for people you know to see their profile.",
+				{ "Find Friends", function() App.go("friends", nil, "root") end })
+		else
+			local box = UI.block(root)
+			UI.list(6).Parent = box
+			friendActivity(App, box)
+		end
+	end,
+}
+
+---------------------------------------------------------------- Games
+local function versionOptions(App)
+	local opts = { { "all", "All Versions" } }
+	for _, v in ipairs(Theme.Versions) do
+		table.insert(opts, { v.key, v.label })
+		if v.key == App.state.version then break end
+	end
+	return opts
+end
+
+P.games = {
+	title = "Games", section = "games",
+	build = function(App, root, params)
+		local T = App.T
+		local sortKey = params.sort or "default"
+		local genre = params.genre or "All"
+		local ver = params.ver or "all"
+		local function reopen(changes)
+			local p = { sort = sortKey, genre = genre, ver = ver }
+			for k, v in pairs(changes) do p[k] = v end
+			App.go("games", p, "replace")
+		end
+		local filters = UI.block(root)
+		UI.list(6).Parent = filters
+		UI.dropdown(filters, App.overlay, SORTS, sortKey, function(k) reopen({ sort = k }) end)
+		local genreBox = UI.block(filters)
+		UI.list(0).Parent = genreBox
+		UI.dropdown(filters, App.overlay, versionOptions(App), ver, function(k) reopen({ ver = k }) end)
+		local chk = new("TextButton", { BackgroundTransparency = 1, Text = "", Size = UDim2.new(1, 0, 0, 22), LayoutOrder = UI.nextOrder(), Parent = filters,
+			Activated = function() App.set("showNewer", not App.state.showNewer) App.render() end })
+		local box = new("Frame", { BackgroundColor3 = App.state.showNewer and T.link or T.card, Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset(2, 3), Parent = chk }, { UI.stroke(T.line), UI.corner(2) })
+		if App.state.showNewer then UI.icon(box, "check", 14, Color3.new(1, 1, 1), { Position = UDim2.fromOffset(1, 1) }) end
+		new("TextLabel", { BackgroundTransparency = 1, Text = "Show games newer than " .. App.versionInfo().label, Font = T.font, TextSize = 13, TextColor3 = T.text,
+			TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(26, 0), Size = UDim2.new(1, -26, 1, 0), Parent = chk })
+
+		local body = UI.block(root)
+		UI.list(6).Parent = body
+		App.load(body, function(alive)
+			-- genre list from everything we know
+			local all = getSort(App, "all")
+			if not alive() then return end
+			local genres, seen = { { "All", "All Genres" } }, {}
+			for _, g in ipairs(all) do
+				if g.genre and g.genre ~= "" and g.genre ~= "All" and not seen[g.genre] then
+					seen[g.genre] = true
+					table.insert(genres, { g.genre, g.genre })
+				end
+			end
+			UI.dropdown(genreBox, App.overlay, genres, genre, function(k) reopen({ genre = k }) end)
+			local function keep(list)
+				local out = {}
+				for _, g in ipairs(list) do
+					if (genre == "All" or g.genre == genre) and (ver == "all" or Theme.inPeriod(g.created, ver)) then table.insert(out, g) end
+				end
+				return out
+			end
+			if sortKey == "default" then
+				local any = false
+				for _, s in ipairs({ "featured", "popular", "rated", "visited", "upcoming", "friends" }) do
+					local list = keep(listFor(App, s))
+					if not alive() then return end
+					if #list > 0 then any = true end
+					gameRow(App, body, SORT_LABEL[s], list, function() App.go("gamelist", { sort = s, genre = genre, ver = ver }) end)
+				end
+				if not any then UI.text(body, "No games match these filters.", 15, { color = T.sub }) end
+			else
+				local list = keep(listFor(App, sortKey))
+				if not alive() then return end
+				UI.sectionHeader(body, SORT_LABEL[sortKey])
+				local grid = UI.block(body)
+				UI.grid(UDim2.fromOffset(104, 166), 8).Parent = grid
+				for _, g in ipairs(list) do gameTile(App, grid, g) end
+				if #list == 0 then UI.text(body, "No games match these filters.", 15, { color = T.sub }) end
+			end
+		end)
+	end,
+}
+
+P.gamelist = {
+	title = function(App, p) return p.recent and "Recently Played" or (SORT_LABEL[p.sort] or "Games") end, section = "games",
+	build = function(App, root, params)
+		local grid = UI.block(root)
+		UI.grid(UDim2.fromOffset(104, 166), 8).Parent = grid
+		App.load(root, function(alive)
+			local list
+			if params.recent then
+				local byId = {}
+				for _, g in ipairs(getSort(App, "all")) do byId[g.id] = g end
+				list = {}
+				for _, r in ipairs(App.state.recent or {}) do table.insert(list, byId[r.id] or { id = r.id, name = r.name }) end
+			else
+				list = {}
+				for _, g in ipairs(listFor(App, params.sort or "popular")) do
+					if (not params.genre or params.genre == "All" or g.genre == params.genre) and (not params.ver or params.ver == "all" or Theme.inPeriod(g.created, params.ver)) then
+						table.insert(list, g)
+					end
+				end
+			end
+			if not alive() then return end
+			for _, g in ipairs(list) do gameTile(App, grid, g) end
+		end)
+	end,
+}
+
+---------------------------------------------------------------- one game
+local function statRow(App, parent, label, value)
+	local T = App.T
+	local r = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = UI.nextOrder(), Parent = parent })
+	new("TextLabel", { BackgroundTransparency = 1, Text = label, Font = T.font, TextSize = 14, TextColor3 = T.sub, TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.new(0.45, 0, 1, 0), Parent = r })
+	new("TextLabel", { BackgroundTransparency = 1, Text = value, Font = T.fontBold, TextSize = 14, TextColor3 = T.text, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromScale(0.45, 0), Size = UDim2.new(0.55, 0, 1, 0), Parent = r })
+end
+P._statRow = statRow
+
+local function dateText(iso)
+	local y, m, d = tostring(iso or ""):match("^(%d+)%-(%d+)%-(%d+)")
+	if not y then return "?" end
+	return tonumber(m) .. "/" .. tonumber(d) .. "/" .. y
+end
+P._dateText = dateText
+
+P.game = {
+	title = "Games", section = "games",
+	build = function(App, root, params)
+		local T = App.T
+		local tab = params.tab or "about"
+		App.load(root, function(alive)
+			local g = App.api("game", params.id)
+			if not alive() then return end
+			if not g then error("Couldn't load this game.", 0) end
+			if not App.visible(g) then
+				local c = UI.card(root, 14)
+				UI.text(c, g.name .. " wasn't made until " .. Theme.periodLabel(g.created) .. ".", 18, { bold = true })
+				UI.text(c, "Switch to a later Site Version in Settings to view it.", 14, { color = T.sub })
+				return
+			end
+			local top = UI.card(root, 10)
+			local img = UI.image(top, UI.thumb("GameIcon", g.id, 512), UDim2.new(1, 0, 0, 0))
+			new("UIAspectRatioConstraint", { AspectRatio = 1.6, Parent = img })
+			img.ScaleType = Enum.ScaleType.Crop
+			if T.family >= 2015 then
+				new("TextLabel", { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, Text = " " .. Theme.periodLabel(g.created) .. " ", TextColor3 = Color3.new(1, 1, 1),
+					Font = T.font, TextSize = 13, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, Parent = img })
+			end
+			UI.text(top, (T.family >= 2015) and g.name:upper() or g.name, 22, { light = T.family >= 2015, bold = T.family < 2015 })
+			local by = UI.text(top, "By <font color=\"#" .. T.link:ToHex() .. "\">" .. (g.creator or "?") .. "</font>", 13, { rich = true, color = T.sub })
+			by.Active = true
+			by.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					if g.creatorType == "Group" then App.go("group", { id = g.creatorId }) else App.go("profile", { id = g.creatorId }) end
+				end
+			end)
+			local play = UI.button(top, "Play", function(btn)
+				App.toast("Joining " .. g.name .. "...")
+				local ok, err = App.api("play", g.id)
+				if not ok then App.toast(tostring(err or "Couldn't join this game.")) end
+			end, { color = T.play, size = UDim2.new(0.8, 0, 0, 40), textSize = 20 })
+			play.Font = T.font
+			local votes = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = UI.nextOrder(), Parent = top })
+			UI.list(14, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center).Parent = votes
+			local function stat(icon, color, value, i)
+				local f = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = i, Parent = votes })
+				UI.list(3, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center).Parent = f
+				UI.icon(f, icon, 20, color, { LayoutOrder = 1 })
+				new("TextLabel", { BackgroundTransparency = 1, Text = UI.fmt(value), Font = T.font, TextSize = 14, TextColor3 = color, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, Parent = f })
+			end
+			stat("star_outline", Color3.fromRGB(240, 180, 20), g.favs, 1)
+			stat("thumb_up", T.play, g.up, 2)
+			stat("thumb_down", Color3.fromRGB(226, 35, 26), g.down, 3)
+
+			UI.tabs(root, { { "about", "About" }, { "store", "Store" }, { "leaderboards", "Leaderboards" }, { "servers", "Servers" } }, tab, function(k)
+				local p = table.clone(params)
+				p.tab = k
+				App.go("game", p, "replace")
+			end)
+
+			if tab == "about" then
+				UI.sectionHeader(root, "Description")
+				local d = UI.card(root, 10)
+				UI.text(d, g.desc ~= "" and g.desc or "No description.", 14, { color = T.text })
+				local s = UI.card(root, 10)
+				statRow(App, s, "Playing", UI.fmt(g.playing))
+				statRow(App, s, "Visits", UI.fmt(g.visits))
+				statRow(App, s, "Created", dateText(g.created))
+				statRow(App, s, "Max Players", tostring(g.maxPlayers or "?"))
+				statRow(App, s, "Genre", tostring(g.genre or "All"))
+				statRow(App, s, "Favorites", UI.fmt(g.favs))
+				UI.sectionHeader(root, "Game Badges")
+				local list = UI.block(root)
+				UI.list(8).Parent = list
+				App.load(list, function(alive2)
+					local badges = App.api("badges", g.id) or {}
+					if not alive2() then return end
+					if #badges == 0 then UI.text(list, "This game has no badges.", 14, { color = T.sub }) end
+					for _, b in ipairs(badges) do
+						local c = UI.card(list, 10)
+						local icon = UI.image(c, UI.thumb("BadgeIcon", b.id, 150), UDim2.fromOffset(110, 110), { BackgroundTransparency = 1 })
+						icon.ScaleType = Enum.ScaleType.Fit
+						UI.text(c, b.name, 16, { bold = true })
+						if b.desc ~= "" then UI.text(c, b.desc, 13, { color = T.sub }) end
+						statRow(App, c, "Rarity", string.format("%.1f%%", (b.rate or 0) * 100))
+						statRow(App, c, "Won Yesterday", UI.fmt(b.yesterday))
+						statRow(App, c, "Won Ever", UI.fmt(b.awarded))
+					end
+				end)
+			elseif tab == "store" then
+				UI.sectionHeader(root, "Passes for this game")
+				local list = UI.block(root)
+				UI.list(8).Parent = list
+				App.load(list, function(alive2)
+					local passes = App.api("passes", g.id) or {}
+					if not alive2() then return end
+					if #passes == 0 then UI.text(list, "This game doesn't sell any passes.", 14, { color = T.sub }) end
+					for _, p in ipairs(passes) do
+						local c = UI.card(list, 8)
+						c:FindFirstChildOfClass("UIListLayout"):Destroy()
+						c.AutomaticSize = Enum.AutomaticSize.None
+						c.Size = UDim2.new(1, 0, 0, 76)
+						new("ImageLabel", { BackgroundTransparency = 1, Image = UI.thumb("GamePass", p.id, 150), Size = UDim2.fromOffset(60, 60), Parent = c })
+						new("TextLabel", { BackgroundTransparency = 1, Text = p.name, Font = T.fontBold, TextSize = 15, TextColor3 = T.text, TextXAlignment = Enum.TextXAlignment.Left,
+							TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(70, 4), Size = UDim2.new(1, -150, 0, 20), Parent = c })
+						new("TextLabel", { BackgroundTransparency = 1, Text = p.forSale and p.price and (UI.fmt(p.price) .. " Robux") or "Off sale", Font = T.font, TextSize = 14,
+							TextColor3 = Color3.fromRGB(2, 160, 80), TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(70, 28), Size = UDim2.new(1, -150, 0, 18), Parent = c })
+						if p.forSale then
+							local buy = UI.button(c, "Buy", function()
+								local ok = pcall(function() MarketplaceService:PromptGamePassPurchase(player, p.id) end)
+								if not ok then App.toast("Buy this pass inside its game.") end
+							end, { color = T.play, size = UDim2.fromOffset(64, 30) })
+							buy.AnchorPoint = Vector2.new(1, 0.5)
+							buy.Position = UDim2.new(1, 0, 0.5, 0)
+						end
+					end
+				end)
+			elseif tab == "leaderboards" then
+				UI.sectionHeader(root, "Most-Won Badges")
+				local list = UI.card(root, 10)
+				App.load(list, function(alive2)
+					local badges = App.api("badges", g.id) or {}
+					if not alive2() then return end
+					table.sort(badges, function(a, b) return (a.awarded or 0) > (b.awarded or 0) end)
+					if #badges == 0 then UI.text(list, "No leaderboard for this game yet.", 14, { color = T.sub }) end
+					for i, b in ipairs(badges) do
+						if i > 25 then break end
+						statRow(App, list, i .. ".  " .. b.name, UI.fmt(b.awarded))
+					end
+				end)
+			else -- servers
+				UI.text(root, "Roblox doesn't let one game list another game's servers. You can join the best open server, or a friend who's playing.", 14, { color = T.sub })
+				UI.button(root, "Join a Server", function()
+					App.toast("Joining " .. g.name .. "...")
+					local ok, err = App.api("play", g.id)
+					if not ok then App.toast(tostring(err)) end
+				end, { color = T.play })
+				UI.sectionHeader(root, "Friends in this game")
+				local list = UI.block(root)
+				UI.list(6).Parent = list
+				App.load(list, function(alive2)
+					local ok, friends = pcall(function() return player:GetFriendsOnline(200) end)
+					if not alive2() then return end
+					local n = 0
+					for _, f in ipairs(ok and friends or {}) do
+						if f.PlaceId == g.placeId and f.GameId then
+							n = n + 1
+							local c = UI.card(list, 8)
+							c:FindFirstChildOfClass("UIListLayout"):Destroy()
+							c.AutomaticSize = Enum.AutomaticSize.None
+							c.Size = UDim2.new(1, 0, 0, 56)
+							new("ImageLabel", { BackgroundColor3 = Color3.fromRGB(210, 210, 210), Image = UI.thumb("AvatarHeadShot", f.VisitorId, 150), Size = UDim2.fromOffset(40, 40), Parent = c }, { UI.corner(20) })
+							new("TextLabel", { BackgroundTransparency = 1, Text = f.DisplayName or f.UserName, Font = T.fontBold, TextSize = 15, TextColor3 = T.text, TextXAlignment = Enum.TextXAlignment.Left,
+								Position = UDim2.fromOffset(50, 0), Size = UDim2.new(1, -120, 1, 0), Parent = c })
+							local j = UI.button(c, "Join", function() App.api("joinFriend", f.PlaceId, f.GameId, g.id) end, { color = T.play, size = UDim2.fromOffset(60, 30) })
+							j.AnchorPoint = Vector2.new(1, 0.5)
+							j.Position = UDim2.new(1, 0, 0.5, 0)
+						end
+					end
+					if n == 0 then UI.text(list, "None of your friends are in this game right now.", 14, { color = T.sub }) end
+				end)
+			end
+		end)
+	end,
+}
+
+---------------------------------------------------------------- Search
+P.search = {
+	title = "Search", section = "games",
+	build = function(App, root, params)
+		local T = App.T
+		local kind = params.kind or ((params.from == "catalog" and "catalog") or (params.from == "friends" and "people") or "games")
+		local q = params.q or ""
+		UI.tabs(root, { { "games", "Games" }, { "people", "People" }, { "catalog", "Catalog" }, { "groups", "Groups" } }, kind, function(k)
+			App.go("search", { kind = k, q = q }, "replace")
+		end)
+		local box = UI.textbox(root, "Search " .. kind, q, { size = UDim2.new(1, 0, 0, 36) })
+		box.FocusLost:Connect(function(enter)
+			if enter and box.Text ~= "" then
+				if kind == "catalog" then App.go("catalog", { q = box.Text }, "replace")
+				elseif kind == "groups" then App.go("groups", { q = box.Text }, "replace")
+				else App.go("search", { kind = kind, q = box.Text }, "replace") end
+			end
+		end)
+		if q == "" then
+			UI.text(root, "Type and press Enter.", 14, { color = T.sub })
+			return
+		end
+		local out = UI.block(root)
+		if kind == "people" then
+			UI.list(6).Parent = out
+			App.load(out, function(alive)
+				local id = App.api("userId", q)
+				if not alive() then return end
+				if not id then UI.text(out, "No player is named \"" .. q .. "\". Use their exact username.", 14, { color = T.sub }) return end
+				App.go("profile", { id = id }, "replace")
+			end)
+		else
+			UI.grid(UDim2.fromOffset(104, 166), 8).Parent = out
+			App.load(root, function(alive)
+				local all = App.filterGames(getSort(App, "all"))
+				if not alive() then return end
+				local n, ql = 0, q:lower()
+				for _, g in ipairs(all) do
+					if (g.name or ""):lower():find(ql, 1, true) then n = n + 1 gameTile(App, out, g) end
+				end
+				if n == 0 then UI.text(root, "No games found. Search covers today's popular, trending and up-and-coming games.", 14, { color = T.sub }) end
+			end)
+		end
+	end,
+}
+
+return P
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX3"><Properties><string name="Name">More</string><ProtectedString name="Source"><![CDATA[-- Classic Hub pages: More, Settings, Rules, Promocodes, Builders Club, and the Xbox shell.
+
+local Players = game:GetService("Players")
+local MarketplaceService = game:GetService("MarketplaceService")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("ClassicShared")
+local Theme = require(Shared:WaitForChild("Theme"))
+local Config = require(Shared:WaitForChild("Config"))
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
+local new = UI.new
+
+local P = {}
+local player = Players.LocalPlayer
+
+---------------------------------------------------------------- More
+local function moreItems(App)
+	local T = App.T
+	local third = { "friends", "friends", "Friends" }
+	-- when Friends is a bottom tab (2015, Early 2016), More links to the avatar page instead
+	if T.tabs and table.find(T.tabs, "friends") then third = { "avatar", "avatar", T.avatarTab } end
+	return {
+		{ "catalog", "catalog", "Catalog" }, { "profile", "profile", "Profile" }, third,
+		{ "groups", "groups", "Groups" }, { "inventory", "inventory", "Inventory" }, { "rules", "rules", "Rules" },
+		{ "promo", "promo", "Promocodes" }, { "settings", "settings", "Settings" }, { "membership", "club", "Builders Club" },
+	}
+end
+
+P.more = {
+	title = "More", section = "more",
+	build = function(App, root)
+		local T = App.T
+		local grid = UI.block(root)
+		UI.pad(6, 14).Parent = grid
+		UI.grid(UDim2.fromOffset(80, 80), 18).Parent = grid
+		for _, it in ipairs(moreItems(App)) do
+			local b = new("TextButton", { BackgroundColor3 = T.card, AutoButtonColor = true, Text = "", LayoutOrder = UI.nextOrder(), Parent = grid,
+				Activated = function() App.go(it[1]) end })
+			UI.corner(T.corner).Parent = b
+			UI.stroke(T.line).Parent = b
+			UI.icon(b, it[2], 26, T.text, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 16) })
+			new("TextLabel", { BackgroundTransparency = 1, Text = it[3], Font = T.font, TextSize = 12, TextColor3 = T.text, Position = UDim2.new(0, 0, 0, 50), Size = UDim2.new(1, 0, 0, 16), Parent = b })
+		end
+	end,
+}
+
+---------------------------------------------------------------- Settings
+local function optionList(list)
+	local out = {}
+	for _, v in ipairs(list) do table.insert(out, { v.key, v.label }) end
+	return out
+end
+
+P.settings = {
+	title = "Settings", section = "settings", underMore = true,
+	build = function(App, root, params)
+		local T = App.T
+		local tab = params.tab or "style"
+		UI.text(root, "My Settings", 26, { light = true })
+		UI.tabs(root, { { "style", "Style" }, { "profile", "Profile" }, { "game", "Game" }, { "music", "Hub Music" } }, tab, function(k)
+			App.go("settings", { tab = k }, "replace")
+		end)
+		if tab == "style" then
+			UI.text(root, T.family >= 2016 and "STYLE SETTINGS" or "Style Settings", 20, { light = true })
+			local c = UI.card(root, 10)
+			UI.text(c, "Site Version:", 13, { color = T.sub })
+			UI.dropdown(c, App.overlay, optionList(Theme.Versions), App.state.version, function(k) App.setVersion(k) end)
+			UI.text(c, "This setting changes the year the hub looks like, from Early 2013 to Late 2017. Games that didn't exist yet in that version are hidden, and older versions use the older page layouts (like the side menu and Character Customizer).", 13, { color = T.text })
+			UI.text(c, "UI Shell:", 13, { color = T.sub })
+			UI.dropdown(c, App.overlay, optionList(Theme.Shells), App.state.shell, function(k) App.setShell(k) end)
+			UI.text(c, "This setting changes the shell the hub is shown in. Mobile (iOS) puts back and refresh buttons in the header with a centered title; Mobile (Android) shows the logo with the page name; Xbox uses big tiles made for TVs and controllers. The shell's look also follows the site version you picked.", 13, { color = T.text })
+		elseif tab == "profile" then
+			local c = UI.card(root, 10)
+			new("ImageLabel", { BackgroundColor3 = Color3.fromRGB(230, 230, 230), Image = UI.thumb("AvatarHeadShot", player.UserId, 150), Size = UDim2.fromOffset(72, 72), LayoutOrder = UI.nextOrder(), Parent = c }, { UI.corner(36) })
+			UI.text(c, player.DisplayName, 20, { bold = true })
+			UI.text(c, "@" .. player.Name, 13, { color = T.sub })
+			UI.text(c, "Status (shown on your profile in this hub):", 13, { color = T.sub })
+			local box = UI.textbox(c, "What are you up to?", App.state.status or "")
+			UI.button(c, "Save", function()
+				App.set("status", box.Text:sub(1, 120))
+				App.toast("Saved!")
+			end)
+			if App.state.titles and #App.state.titles > 0 then
+				UI.text(c, "Titles: " .. table.concat(App.state.titles, ", "), 13, { color = T.sub })
+			end
+			UI.button(root, "View My Profile", function() App.go("profile", { id = player.UserId }) end, { ghost = true })
+		elseif tab == "game" then
+			local c = UI.card(root, 10)
+			UI.text(c, "Game Settings", 18, { light = true })
+			local on = App.state.showNewer
+			UI.button(c, on and "Showing newer games: ON" or "Showing newer games: OFF", function()
+				App.set("showNewer", not App.state.showNewer)
+				App.render()
+			end, { ghost = not on })
+			UI.text(c, "When on, games and creations made after the chosen site version are shown too.", 13, { color = T.sub })
+			UI.button(c, "Reset avatar to my Roblox avatar", function()
+				local ok = App.api("resetAvatar")
+				App.toast(ok and "Done!" or "Couldn't reset right now.")
+			end, { ghost = true })
+		else -- Hub Music
+			local c = UI.card(root, 10)
+			UI.text(c, "Hub Music", 18, { light = true })
+			if #Config.Music == 0 then
+				UI.text(c, "No music has been added to this hub yet. (Owner: add audio ids to Config.Music.)", 13, { color = T.sub })
+			else
+				UI.button(c, App.state.music and "Music: ON" or "Music: OFF", function()
+					App.set("music", not App.state.music)
+					App.updateMusic()
+					App.render()
+				end, { ghost = not App.state.music })
+				local opts = {}
+				for i, m in ipairs(Config.Music) do table.insert(opts, { i, m.name or ("Track " .. i) }) end
+				UI.dropdown(c, App.overlay, opts, App.state.track or 1, function(k)
+					App.set("track", k)
+					App.updateMusic()
+					App.render()
+				end)
+			end
+		end
+	end,
+}
+
+---------------------------------------------------------------- Rules
+local RULES = {
+	{ "Be kind", "Treat everyone with respect. No bullying, harassment or hate." },
+	{ "Keep it safe", "Never share your password or personal information like your address, phone number or school." },
+	{ "Keep it clean", "No inappropriate content, swearing around filters or scams." },
+	{ "Play fair", "No exploits, cheats or abusing bugs. Report problems instead." },
+	{ "Respect creations", "Don't steal or copy other people's games and items." },
+	{ "Follow Roblox's rules", "Everything here follows the Roblox Community Standards and Terms of Use." },
+}
+P.rules = {
+	title = "Rules", section = "more", underMore = true,
+	build = function(App, root)
+		local T = App.T
+		UI.text(root, "Community Rules", 26, { light = true })
+		for i, r in ipairs(RULES) do
+			local c = UI.card(root, 10)
+			UI.text(c, i .. ". " .. r[1], 17, { bold = true })
+			UI.text(c, r[2], 14, { color = T.sub })
+		end
+	end,
+}
+
+---------------------------------------------------------------- Promocodes
+P.promo = {
+	title = "Promocodes", section = "more", underMore = true,
+	build = function(App, root)
+		local T = App.T
+		UI.text(root, "Redeem " .. Config.HubName .. " Promotions", 24, { light = true })
+		local c = UI.card(root, 12)
+		UI.text(c, "How to Use", 16, { bold = true })
+		UI.text(c, "Have you received a promotional code from one of our give-aways? This is the place to claim your goods. Enter the promotional code below.", 14)
+		UI.text(c, "Promotional codes may expire, or only be active for a short period.", 13, { color = T.sub })
+		local box = UI.textbox(c, "Enter Code", "", { size = UDim2.new(1, 0, 0, 36) })
+		local result = UI.text(c, "", 14, { bold = true })
+		UI.button(c, "Redeem", function()
+			local ok, msg = App.api("redeem", box.Text)
+			if ok then
+				result.TextColor3 = T.play
+				result.Text = tostring(msg)
+				local s = App.api("init")
+				if s then App.state = s end
+			else
+				result.TextColor3 = Color3.fromRGB(210, 40, 30)
+				result.Text = tostring(msg or "That code isn't valid.")
+			end
+		end, { color = T.play })
+		UI.text(root, "Codes here unlock things in this hub. Roblox's own promo codes are redeemed on the Roblox website.", 13, { color = T.sub })
+	end,
+}
+
+---------------------------------------------------------------- Builders Club
+local BC = {
+	{ "", "Free", "Classic", "Turbo", "Outrageous" },
+	{ "Daily Robux", "No", "15", "35", "60" },
+	{ "Join Groups", "5", "10", "20", "100" },
+	{ "Create Groups", "No", "10", "20", "100" },
+	{ "Sell Items", "No", "Yes", "Yes", "Yes" },
+	{ "No Ads", "No", "Yes", "Yes", "Yes" },
+	{ "Monthly", "Free", "$5.95", "$11.95", "$19.95" },
+}
+local BC_COLORS = { Color3.fromRGB(160, 160, 160), Color3.fromRGB(20, 170, 220), Color3.fromRGB(240, 140, 20), Color3.fromRGB(220, 30, 40) }
+
+P.membership = {
+	title = "Builders Club", section = "more", underMore = true,
+	build = function(App, root)
+		local T = App.T
+		UI.text(root, "Upgrade to Builders Club", 22, { bold = true })
+		local c = UI.card(root, 8)
+		local head = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 56), LayoutOrder = UI.nextOrder(), Parent = c })
+		for i = 1, 4 do
+			local x = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.28 + (i - 1) * 0.18, 0), Size = UDim2.new(0.18, 0, 1, 0), Parent = head })
+			new("Frame", { BackgroundColor3 = BC_COLORS[i], AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(34, 34), Parent = x }, { UI.corner(17) })
+			UI.icon(x, "club", 20, Color3.new(1, 1, 1), { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 7) })
+		end
+		for r, row in ipairs(BC) do
+			local f = new("Frame", { BackgroundColor3 = (r % 2 == 0) and Color3.fromRGB(245, 245, 245) or T.card, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = UI.nextOrder(), Parent = c })
+			for i, cell in ipairs(row) do
+				local w = (i == 1) and 0.28 or 0.18
+				local x = (i == 1) and 0 or 0.28 + (i - 2) * 0.18
+				new("TextLabel", { BackgroundTransparency = 1, Text = cell, Font = (r == 1 or i == 1) and T.fontBold or T.font, TextSize = 12,
+					TextColor3 = (cell == "Yes" or (r == 2 and i > 2) or (r == 7 and i > 2)) and Color3.fromRGB(2, 160, 80) or T.text,
+					TextXAlignment = (i == 1) and Enum.TextXAlignment.Left or Enum.TextXAlignment.Center, Position = UDim2.fromScale(x, 0), Size = UDim2.new(w, 0, 1, 0), Parent = f })
+			end
+		end
+		local n = UI.card(root, 12)
+		UI.text(n, "Builders Club became Roblox Premium in 2019.", 16, { bold = true })
+		UI.text(n, "Premium gives you monthly Robux, trading and more. You can get it right here:", 14, { color = T.sub })
+		UI.button(n, "Get Premium", function()
+			local ok, err = pcall(function() MarketplaceService:PromptPremiumPurchase(player) end)
+			if not ok then App.toast(tostring(err)) end
+		end, { color = T.play })
+	end,
+}
+
+---------------------------------------------------------------- Xbox shell
+-- Landscape tile dashboard; other pages open in a dark frame with a Back bar.
+local XTILES = {
+	{ "games", "games", "Games", 2 }, { "catalog", "catalog", "Catalog", 1 }, { "avatar", "avatar", "Avatar", 1 },
+	{ "profile", "profile", "Profile", 1 }, { "friends", "mail", "Friends", 1 }, { "groups", "groups", "Groups", 1 },
+	{ "game_lb", "leaderboard", "Leaderboards", 1 }, { "inventory", "inventory", "Inventory", 1 }, { "membership", "club", "Builders Club", 1 },
+	{ "settings", "settings", "Settings", 1 },
+}
+
+P.xbox = {
+	build = function(App, root, route, params, page)
+		local X = Theme.Xbox
+		local T = App.T
+		local inset = game:GetService("GuiService"):GetGuiInset().Y
+		new("UIGradient", { Rotation = 30, Color = ColorSequence.new(X.bg2, X.bg), Parent = root })
+		if route ~= "home" then
+			-- sub page: dark bar with Back, light content below
+			local bar = new("Frame", { BackgroundColor3 = X.header, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, inset + 46), Parent = root })
+			local back = new("TextButton", { BackgroundTransparency = 1, Text = "", Position = UDim2.fromOffset(10, inset + 4), Size = UDim2.fromOffset(110, 38), Parent = bar, Activated = App.back })
+			new("TextLabel", { BackgroundColor3 = Color3.fromRGB(225, 40, 40), Text = "B", Font = Enum.Font.GothamBold, TextSize = 16, TextColor3 = Color3.new(1, 1, 1),
+				Position = UDim2.fromOffset(0, 7), Size = UDim2.fromOffset(24, 24), Parent = back }, { UI.corner(12) })
+			new("TextLabel", { BackgroundTransparency = 1, Text = "Back", Font = Enum.Font.Gotham, TextSize = 18, TextColor3 = X.text, TextXAlignment = Enum.TextXAlignment.Left,
+				Position = UDim2.fromOffset(32, 0), Size = UDim2.new(1, -32, 1, 0), Parent = back })
+			local title = page.title
+			if type(title) == "function" then title = title(App, params) end
+			new("TextLabel", { BackgroundTransparency = 1, Text = title or "", Font = Enum.Font.GothamBold, TextSize = 20, TextColor3 = X.text,
+				AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, inset), Size = UDim2.new(0.5, 0, 0, 46), Parent = bar })
+			local scroll = new("ScrollingFrame", { BackgroundColor3 = T.bg, BorderSizePixel = 0, Position = UDim2.fromOffset(0, inset + 46), Size = UDim2.new(1, 0, 1, -(inset + 46)),
+				CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 6, Parent = root })
+			local content = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = scroll })
+			new("UISizeConstraint", { MaxSize = Vector2.new(900, math.huge), Parent = content })
+			UI.list(page.gap or 10).Parent = content
+			if not page.noPad then UI.pad(12, 16).Parent = content end
+			local ok, err = pcall(page.build, App, content, params)
+			if not ok then UI.text(content, tostring(err), 14) end
+			return
+		end
+
+		-- dashboard
+		local left = new("Frame", { BackgroundColor3 = X.header, BackgroundTransparency = 0.2, BorderSizePixel = 0, Position = UDim2.fromOffset(0, inset), Size = UDim2.new(0.26, 0, 1, -inset), Parent = root })
+		UI.pad(14).Parent = left
+		UI.list(8).Parent = left
+		new("ImageLabel", { BackgroundTransparency = 1, Image = UI.thumb("Avatar", player.UserId, 150), Size = UDim2.new(1, 0, 0, 120), ScaleType = Enum.ScaleType.Fit, LayoutOrder = 1, Parent = left })
+		new("TextLabel", { BackgroundTransparency = 1, Text = player.DisplayName, Font = Enum.Font.GothamBold, TextSize = 16, TextColor3 = X.text, TextXAlignment = Enum.TextXAlignment.Left,
+			Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 2, Parent = left })
+		new("TextLabel", { BackgroundTransparency = 1, Text = "@" .. player.Name, Font = Enum.Font.Gotham, TextSize = 13, TextColor3 = X.sub, TextXAlignment = Enum.TextXAlignment.Left,
+			Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 3, Parent = left })
+		local search = new("TextBox", { BackgroundColor3 = Color3.new(1, 1, 1), PlaceholderText = "Search games", Text = "", Font = Enum.Font.Gotham, TextSize = 14,
+			TextColor3 = Color3.new(0, 0, 0), Size = UDim2.new(1, 0, 0, 28), LayoutOrder = 4, ClearTextOnFocus = false, Parent = left }, { UI.pad(0, 6) })
+		search.FocusLost:Connect(function(enter) if enter and search.Text ~= "" then App.go("search", { kind = "games", q = search.Text }) end end)
+		local logoRow = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 5, Parent = left })
+		App.logo(logoRow, 26)
+		new("TextLabel", { BackgroundTransparency = 1, Text = Config.HubName, Font = Enum.Font.GothamBold, TextSize = 14, TextColor3 = X.text, TextXAlignment = Enum.TextXAlignment.Left,
+			Position = UDim2.fromOffset(34, 0), Size = UDim2.new(1, -34, 1, 0), Parent = logoRow })
+
+		local tiles = new("ScrollingFrame", { BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.new(0.26, 14, 0, inset + 14), Size = UDim2.new(0.74, -28, 1, -(inset + 28)),
+			CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, Parent = root })
+		local cam = workspace.CurrentCamera.ViewportSize
+		local cols = (cam.X > cam.Y) and 4 or 2
+		local cellW = math.floor(((cam.X * 0.74) - 28 - (cols - 1) * 10) / cols)
+		UI.grid(UDim2.fromOffset(cellW, math.floor(cellW * 0.62)), 10).Parent = tiles
+		for i, t in ipairs(XTILES) do
+			local b = new("TextButton", { BackgroundColor3 = X.tile, AutoButtonColor = true, Text = "", LayoutOrder = i, Parent = tiles,
+				Activated = function()
+					if t[1] == "game_lb" then App.go("games", { sort = "rated" }) else App.go(t[1]) end
+				end })
+			new("UIGradient", { Rotation = 90, Color = ColorSequence.new(X.tileHi, X.tile), Parent = b })
+			UI.icon(b, t[2], 40, Color3.new(1, 1, 1), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42) })
+			new("TextLabel", { BackgroundTransparency = 1, Text = t[3], Font = Enum.Font.Gotham, TextSize = 15, TextColor3 = X.text, AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, 0, 0, 18), Parent = b })
+			local sel = new("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 0, Parent = b })
+			b.SelectionGained:Connect(function() sel.Thickness = 3 end)
+			b.SelectionLost:Connect(function() sel.Thickness = 0 end)
+			b.MouseEnter:Connect(function() sel.Thickness = 2 end)
+			b.MouseLeave:Connect(function() sel.Thickness = 0 end)
+		end
+	end,
+}
+
+return P
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX4"><Properties><string name="Name">Social</string><ProtectedString name="Source"><![CDATA[-- Classic Hub pages: Friends, Profile, Groups, a group's page.
+
+local Players = game:GetService("Players")
+local GroupService = game:GetService("GroupService")
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
+local new = UI.new
+
+local P = {}
+local player = Players.LocalPlayer
+
+local function rowCard(App, parent, image, title, sub, height)
+	local T = App.T
+	local c = UI.card(parent, 8)
+	c:FindFirstChildOfClass("UIListLayout"):Destroy()
+	c.AutomaticSize = Enum.AutomaticSize.None
+	c.Size = UDim2.new(1, 0, 0, height or 60)
+	new("ImageLabel", { BackgroundColor3 = Color3.fromRGB(215, 215, 215), Image = image, Size = UDim2.fromOffset((height or 60) - 16, (height or 60) - 16), Parent = c }, { UI.corner(((height or 60) - 16) / 2) })
+	new("TextLabel", { BackgroundTransparency = 1, Text = title, Font = T.fontBold, TextSize = 15, TextColor3 = T.text, TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(height or 60, 4), Size = UDim2.new(1, -(height or 60) - 80, 0, 18), Parent = c })
+	if sub then
+		new("TextLabel", { BackgroundTransparency = 1, Text = sub, Font = T.font, TextSize = 13, TextColor3 = T.sub, TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(height or 60, 24), Size = UDim2.new(1, -(height or 60) - 80, 0, 16), Parent = c })
+	end
+	return c
+end
+P._rowCard = rowCard
+
+local function sideButton(c, text, color, fn)
+	local b = UI.button(c, text, fn, { color = color, size = UDim2.fromOffset(70, 30), textSize = 14 })
+	b.AnchorPoint = Vector2.new(1, 0.5)
+	b.Position = UDim2.new(1, 0, 0.5, 0)
+	return b
+end
+
+local function clickable(gui, fn)
+	local b = new("TextButton", { BackgroundTransparency = 1, Text = "", Size = UDim2.new(1, -80, 1, 0), ZIndex = gui.ZIndex + 1, Parent = gui })
+	b.Activated:Connect(fn)
+	return b
+end
+
+---------------------------------------------------------------- Friends
+local function allFriends(userId)
+	local out = {}
+	local pages = Players:GetFriendsAsync(userId)
+	for _ = 1, 4 do
+		for _, f in ipairs(pages:GetCurrentPage()) do table.insert(out, f) end
+		if pages.IsFinished then break end
+		pages:AdvanceToNextPageAsync()
+	end
+	return out
+end
+
+P.friends = {
+	title = "Friends", section = "friends",
+	build = function(App, root, params)
+		local T = App.T
+		local tab = params.tab or "friends"
+		UI.text(root, "My Friends", 26, { light = true })
+		UI.tabs(root, { { "friends", "Friends" }, { "following", "Following" }, { "followers", "Followers" }, { "requests", "Requests" } }, tab, function(k)
+			App.go("friends", { tab = k }, "replace")
+		end)
+		local body = UI.block(root)
+		UI.list(8).Parent = body
+		if tab == "friends" then
+			App.load(body, function(alive)
+				local list = allFriends(player.UserId)
+				local onlineOk, online = pcall(function() return player:GetFriendsOnline(200) end)
+				if not alive() then return end
+				local where = {}
+				for _, o in ipairs(onlineOk and online or {}) do where[o.VisitorId] = o end
+				table.sort(list, function(a, b)
+					local ao, bo = where[a.Id] and 1 or 0, where[b.Id] and 1 or 0
+					if ao ~= bo then return ao > bo end
+					return (a.DisplayName or a.Username) < (b.DisplayName or b.Username)
+				end)
+				UI.text(body, "Friends (" .. #list .. ")", 20, { light = true })
+				if #list == 0 then
+					local e = new("TextLabel", { BackgroundColor3 = Color3.fromRGB(200, 200, 200), Text = "No Results Found", Font = T.font, TextSize = 14, TextColor3 = T.sub,
+						Size = UDim2.new(1, 0, 0, 40), LayoutOrder = UI.nextOrder(), Parent = body })
+					UI.corner(2).Parent = e
+				end
+				for _, f in ipairs(list) do
+					local o = where[f.Id]
+					local status = "Offline"
+					if o then
+						status = ((o.LocationType == 4 or o.LocationType == 1) and o.LastLocation) and ("Playing " .. o.LastLocation) or "Online"
+					end
+					local c = rowCard(App, body, UI.thumb("AvatarHeadShot", f.Id, 150), f.DisplayName or f.Username, status)
+					clickable(c, function() App.go("profile", { id = f.Id }) end)
+					if o and (o.LocationType == 4 or o.LocationType == 1) and o.PlaceId and o.GameId then
+						sideButton(c, "Join", T.play, function()
+							App.toast("Joining " .. (f.DisplayName or f.Username) .. "...")
+							local ok, err = App.api("joinFriend", o.PlaceId, o.GameId)
+							if not ok then App.toast("Couldn't join: " .. tostring(err)) end
+						end)
+					end
+					new("Frame", { BackgroundColor3 = o and Color3.fromRGB(2, 183, 87) or Color3.fromRGB(180, 180, 180), Position = UDim2.fromOffset(38, 38), Size = UDim2.fromOffset(12, 12), ZIndex = 3, Parent = c }, { UI.corner(6), UI.stroke(Color3.new(1, 1, 1), 2) })
+				end
+			end)
+		elseif tab == "following" or tab == "followers" then
+			App.load(body, function(alive)
+				local u = App.api("user", player.UserId)
+				if not alive() then return end
+				local n = u and (tab == "following" and u.followings or u.followers)
+				UI.text(body, (tab == "following" and "Following" or "Followers") .. " (" .. (n and UI.fmt(n) or "?") .. ")", 20, { light = true })
+				UI.text(body, "Roblox only shares the full " .. tab .. " list with the Roblox app, so the hub shows the count.", 14, { color = T.sub })
+			end)
+		else -- requests: send requests to people in this server
+			UI.text(body, "Incoming friend requests show up in the Roblox app. You can send requests to people here:", 14, { color = T.sub })
+			UI.sectionHeader(body, "People in this server")
+			local any = false
+			for _, p in ipairs(Players:GetPlayers()) do
+				if p ~= player then
+					any = true
+					local c = rowCard(App, body, UI.thumb("AvatarHeadShot", p.UserId, 150), p.DisplayName, "@" .. p.Name)
+					clickable(c, function() App.go("profile", { id = p.UserId }) end)
+					local isFriend = false
+					pcall(function() isFriend = player:IsFriendsWith(p.UserId) end)
+					if isFriend then
+						sideButton(c, "Friends", Color3.fromRGB(160, 160, 160), function() end)
+					else
+						sideButton(c, "Add", T.button, function()
+							local ok = pcall(function() player:RequestFriendship(p) end)
+							App.toast(ok and ("Friend request sent to " .. p.DisplayName .. ".") or "Couldn't send a request right now.")
+						end)
+					end
+				end
+			end
+			if not any then UI.text(body, "Nobody else is here yet. Invite friends to the hub!", 14, { color = T.sub }) end
+		end
+	end,
+}
+
+---------------------------------------------------------------- Profile
+P.profile = {
+	title = "Profile", section = "profile", underMore = true,
+	build = function(App, root, params)
+		local T = App.T
+		local id = tonumber(params.id) or player.UserId
+		local tab = params.tab or "about"
+		App.load(root, function(alive)
+			local u, err = App.api("user", id)
+			if not alive() then return end
+			if not u then error(err or "Couldn't load this profile.", 0) end
+			local top = UI.card(root, 14)
+			local hs = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 110), LayoutOrder = UI.nextOrder(), Parent = top })
+			new("ImageLabel", { BackgroundColor3 = Color3.fromRGB(230, 230, 230), Image = UI.thumb("AvatarHeadShot", id, 150), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0),
+				Size = UDim2.fromOffset(100, 100), Parent = hs }, { UI.corner(50), UI.stroke(T.line, 2) })
+			UI.text(top, u.displayName, 26, { light = true })
+			UI.text(top, "@" .. u.name .. (u.title and ("  ·  " .. u.title) or ""), 13, { color = T.sub })
+			local status = (id == player.UserId) and App.state.status or ""
+			if status ~= "" then UI.text(top, "\"" .. status .. "\"", 14, { color = T.sub }) end
+			local counts = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = UI.nextOrder(), Parent = top })
+			UI.list(0, Enum.FillDirection.Horizontal).Parent = counts
+			for i, c in ipairs({ { "Friends", u.friends }, { "Followers", u.followers }, { "Following", u.followings } }) do
+				local f = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1 / 3, 0, 1, 0), LayoutOrder = i, Parent = counts })
+				new("TextLabel", { BackgroundTransparency = 1, Text = c[1], Font = T.font, TextSize = 13, TextColor3 = T.sub, Size = UDim2.new(1, 0, 0, 16), Parent = f })
+				new("TextLabel", { BackgroundTransparency = 1, Text = c[2] and UI.fmt(c[2]) or "-", Font = T.font, TextSize = 18, TextColor3 = T.link, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 20), Parent = f })
+			end
+			if id ~= player.UserId then
+				local inServer = Players:GetPlayerByUserId(id)
+				local isFriend = false
+				pcall(function() isFriend = player:IsFriendsWith(id) end)
+				if inServer and not isFriend then
+					UI.button(top, "Add Friend", function()
+						local ok = pcall(function() player:RequestFriendship(inServer) end)
+						App.toast(ok and "Friend request sent." or "Couldn't send a request right now.")
+					end)
+				elseif isFriend then
+					UI.text(top, "You're friends", 14, { color = T.play, bold = true })
+				end
+			else
+				UI.button(top, "Edit Profile", function() App.go("settings", { tab = "profile" }) end, { ghost = true })
+			end
+
+			UI.tabs(root, { { "about", "About" }, { "creations", "Creations" }, { "groups", "Groups" } }, tab, function(k)
+				App.go("profile", { id = id, tab = k }, "replace")
+			end)
+			if tab == "about" then
+				UI.sectionHeader(root, "About")
+				local a = UI.card(root, 10)
+				UI.text(a, u.about ~= "" and u.about or "This player hasn't written anything yet.", 14, { color = u.about ~= "" and T.text or T.sub })
+				UI.text(a, "Joined " .. require(script.Parent:WaitForChild("Games"))._dateText(u.created), 13, { color = T.sub })
+				UI.sectionHeader(root, "Avatar")
+				local av = UI.card(root, 6)
+				local img = UI.image(av, UI.thumb("Avatar", id, 420), UDim2.new(1, 0, 0, 260), { BackgroundTransparency = 1 })
+				img.ScaleType = Enum.ScaleType.Fit
+				local badges = App.api("hubBadges", id) or {}
+				if not alive() then return end
+				if #badges > 0 then
+					UI.sectionHeader(root, "Player Badges (" .. #badges .. ")")
+					local g = UI.block(root)
+					UI.grid(UDim2.fromOffset(80, 80), 8).Parent = g
+					for _, b in ipairs(badges) do
+						new("ImageLabel", { BackgroundColor3 = T.card, Image = UI.thumb("BadgeIcon", b.id, 150), LayoutOrder = UI.nextOrder(), Parent = g })
+					end
+				end
+			elseif tab == "creations" then
+				local list = UI.block(root)
+				UI.grid(UDim2.fromOffset(104, 150), 8).Parent = list
+				local games = App.api("creations", id) or {}
+				if not alive() then return end
+				local G = require(script.Parent:WaitForChild("Games"))
+				local n = 0
+				for _, g in ipairs(games) do
+					if App.visible(g) then
+						n = n + 1
+						local t = G._gameTile(App, list, g)
+						for _, d in ipairs(t:GetDescendants()) do
+							if d:IsA("TextLabel") and d.Text:find("Playing") then d.Text = UI.fmt(g.visits) .. " Visits" end
+						end
+					end
+				end
+				if n == 0 then UI.text(root, "No public games from this period.", 14, { color = T.sub }) end
+			else
+				local list = UI.block(root)
+				UI.list(6).Parent = list
+				local ok, groups = pcall(function() return GroupService:GetGroupsAsync(id) end)
+				if not alive() then return end
+				if not ok or #groups == 0 then UI.text(list, "Not in any groups.", 14, { color = T.sub }) end
+				for _, g in ipairs(ok and groups or {}) do
+					local c = rowCard(App, list, UI.thumb("GroupIcon", g.Id, 150), g.Name, g.Rank and g.Role or "")
+					clickable(c, function() App.go("group", { id = g.Id }) end)
+				end
+			end
+		end)
+	end,
+}
+
+---------------------------------------------------------------- Groups
+P.groups = {
+	title = "Groups", section = "groups", underMore = true,
+	build = function(App, root, params)
+		local T = App.T
+		local q = params.q or ""
+		local bar = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 32), LayoutOrder = UI.nextOrder(), Parent = root })
+		local box = UI.textbox(bar, "Search all groups", q, { size = UDim2.new(1, -80, 1, 0) })
+		local go = UI.button(bar, "Search", function() App.go("groups", { q = box.Text }, "replace") end, { size = UDim2.fromOffset(72, 32), textSize = 14 })
+		go.Position = UDim2.new(1, -72, 0, 0)
+		box.FocusLost:Connect(function(enter) if enter then App.go("groups", { q = box.Text }, "replace") end end)
+		local list = UI.block(root)
+		UI.list(6).Parent = list
+		if q ~= "" then
+			UI.sectionHeader(list, "Results for \"" .. q .. "\"")
+			App.load(list, function(alive)
+				local res = App.api("groupSearch", q) or {}
+				if not alive() then return end
+				if #res == 0 then UI.text(list, "No groups found.", 14, { color = T.sub }) end
+				for _, g in ipairs(res) do
+					local c = rowCard(App, list, UI.thumb("GroupIcon", g.id, 150), g.name, UI.fmt(g.members) .. " Members")
+					clickable(c, function() App.go("group", { id = g.id }) end)
+				end
+			end)
+		else
+			UI.sectionHeader(list, "My Groups")
+			App.load(list, function(alive)
+				local ok, groups = pcall(function() return GroupService:GetGroupsAsync(player.UserId) end)
+				if not alive() then return end
+				if not ok or #groups == 0 then UI.text(list, "You aren't in any groups yet. Search above to find one.", 14, { color = T.sub }) end
+				for _, g in ipairs(ok and groups or {}) do
+					local c = rowCard(App, list, UI.thumb("GroupIcon", g.Id, 150), g.Name, g.Role)
+					clickable(c, function() App.go("group", { id = g.Id }) end)
+				end
+				local cr = UI.card(list, 12)
+				UI.text(cr, "Want your own group?", 16, { bold = true })
+				UI.text(cr, "Groups are created on Roblox. Open the Roblox app or website and go to Groups > Create.", 14, { color = T.sub })
+			end)
+		end
+	end,
+}
+
+P.group = {
+	title = "Group", section = "groups", underMore = true,
+	build = function(App, root, params)
+		local T = App.T
+		local id = tonumber(params.id)
+		App.load(root, function(alive)
+			local info = GroupService:GetGroupInfoAsync(id)
+			local inGroup, role = false, nil
+			pcall(function() inGroup = player:IsInGroup(id) role = player:GetRoleInGroup(id) end)
+			if not alive() then return end
+			local c = UI.card(root, 12)
+			local emb = UI.image(c, UI.thumb("GroupIcon", id, 420), UDim2.fromOffset(150, 150), { BackgroundTransparency = 1 })
+			emb.ScaleType = Enum.ScaleType.Fit
+			UI.text(c, info.Name, 24, { light = true })
+			if info.Owner then
+				local o = UI.text(c, "Owned by <font color=\"#" .. T.link:ToHex() .. "\">" .. info.Owner.Name .. "</font>", 14, { rich = true, color = T.sub })
+				o.Active = true
+				o.InputBegan:Connect(function(i)
+					if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then App.go("profile", { id = info.Owner.Id }) end
+				end)
+			end
+			if inGroup then
+				UI.text(c, "You're a member: " .. tostring(role), 14, { color = T.play, bold = true })
+			else
+				UI.button(c, "Join Group", function()
+					local ok, err = pcall(function() GroupService:PromptJoinAsync(id) end)
+					if ok then App.render() else App.toast("Join this group on Roblox: " .. tostring(err)) end
+				end, { color = T.play })
+			end
+			UI.sectionHeader(root, "Description")
+			local d = UI.card(root, 10)
+			UI.text(d, (info.Description and info.Description ~= "") and info.Description or "No description.", 14)
+			if info.Roles then
+				UI.sectionHeader(root, "Ranks")
+				local r = UI.card(root, 10)
+				for _, role2 in ipairs(info.Roles) do
+					require(script.Parent:WaitForChild("Games"))._statRow(App, r, role2.Name, "Rank " .. tostring(role2.Rank))
+				end
+			end
+		end)
+	end,
+}
+
+return P
+]]></ProtectedString></Properties></Item></Item></Item></Item></Item>
+<Item class="HttpService" referent="RBX21"><Properties><string name="Name">HttpService</string><bool name="HttpEnabled">true</bool></Properties></Item>
+</roblox>
