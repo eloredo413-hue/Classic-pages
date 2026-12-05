@@ -34,6 +34,16 @@ function Icons.has(name) return index[name] ~= nil end
 -- Returns a GuiObject sized `size` px, coloured `color`.
 function Icons.make(name, size, color)
 	local i = index[name] or 1
+	local own = Config.IconImages and Config.IconImages[name]
+	if own and own ~= 0 then
+		local img = Instance.new("ImageLabel")
+		img.BackgroundTransparency = 1
+		img.Size = UDim2.fromOffset(size, size)
+		img.Image = "rbxassetid://" .. tostring(own)
+		img.ScaleType = Enum.ScaleType.Fit
+		img.Name = "Icon_" .. name
+		return img
+	end
 	if Config.IconSheet and Config.IconSheet ~= 0 then
 		local img = Instance.new("ImageLabel")
 		img.BackgroundTransparency = 1

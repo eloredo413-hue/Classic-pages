@@ -19,6 +19,13 @@ Config.LogoImage = 0
 -- once, then paste its image asset id here. 0 = draw the built-in icons from shapes.
 Config.IconSheet = 0
 
+-- Your own uploaded images for single icons, by icon name (see Icons.lua LIST for names).
+-- Images listed here are shown in their own colours (not tinted). Any icon not listed
+-- uses the sheet above or the built-in shapes.
+-- Example: home = 1234567890, games = 1234567891,
+Config.IconImages = {
+}
+
 -- Settings a new player starts with.
 Config.DefaultVersion = "L2017"   -- see Theme.lua for the list (E2013 ... L2017)
 Config.DefaultShell = "Android"   -- "iOS", "Android" or "Xbox"
@@ -217,6 +224,16 @@ function Icons.has(name) return index[name] ~= nil end
 -- Returns a GuiObject sized `size` px, coloured `color`.
 function Icons.make(name, size, color)
 	local i = index[name] or 1
+	local own = Config.IconImages and Config.IconImages[name]
+	if own and own ~= 0 then
+		local img = Instance.new("ImageLabel")
+		img.BackgroundTransparency = 1
+		img.Size = UDim2.fromOffset(size, size)
+		img.Image = "rbxassetid://" .. tostring(own)
+		img.ScaleType = Enum.ScaleType.Fit
+		img.Name = "Icon_" .. name
+		return img
+	end
 	if Config.IconSheet and Config.IconSheet ~= 0 then
 		local img = Instance.new("ImageLabel")
 		img.BackgroundTransparency = 1

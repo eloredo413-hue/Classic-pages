@@ -16,6 +16,13 @@ Config.LogoImage = 0
 -- once, then paste its image asset id here. 0 = draw the built-in icons from shapes.
 Config.IconSheet = 0
 
+-- Your own uploaded images for single icons, by icon name (see Icons.lua LIST for names).
+-- Images listed here are shown in their own colours (not tinted). Any icon not listed
+-- uses the sheet above or the built-in shapes.
+-- Example: home = 1234567890, games = 1234567891,
+Config.IconImages = {
+}
+
 -- Settings a new player starts with.
 Config.DefaultVersion = "L2017"   -- see Theme.lua for the list (E2013 ... L2017)
 Config.DefaultShell = "Android"   -- "iOS", "Android" or "Xbox"
