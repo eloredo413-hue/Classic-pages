@@ -390,11 +390,13 @@ sl.ZIndex = 101
 for _, d in ipairs(sl:GetDescendants()) do if d:IsA("GuiObject") then d.ZIndex = 102 end end
 new("TextLabel", { BackgroundTransparency = 1, Text = Config.HubName, Font = Enum.Font.GothamBold, TextSize = 26, TextColor3 = Color3.new(1, 1, 1),
 	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.45, 64), Size = UDim2.fromOffset(300, 30), ZIndex = 101, Parent = splash })
+new("TextLabel", { BackgroundTransparency = 1, Text = Config.Build or "", Font = Enum.Font.Gotham, TextSize = 16, TextColor3 = Color3.new(1, 1, 1),
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.45, 98), Size = UDim2.fromOffset(300, 22), ZIndex = 101, Parent = splash })
 
 App.history = { { route = "home", params = {} } }
 App.render()
 App.updateMusic()
-task.delay(1.2, function()
+task.delay(2.5, function()
 	UI.tween(splash, 0.35, { BackgroundTransparency = 1 })
 	for _, d in ipairs(splash:GetDescendants()) do
 		if d:IsA("TextLabel") then UI.tween(d, 0.35, { TextTransparency = 1, BackgroundTransparency = 1 }) end

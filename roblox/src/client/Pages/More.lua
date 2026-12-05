@@ -55,6 +55,7 @@ P.settings = {
 		local T = App.T
 		local tab = params.tab or "style"
 		UI.text(root, "My Settings", 26, { light = true })
+		UI.text(root, Config.HubName .. " · " .. (Config.Build or ""), 12, { color = T.sub })
 		UI.tabs(root, { { "style", "Style" }, { "profile", "Profile" }, { "game", "Game" }, { "music", "Hub Music" } }, tab, function(k)
 			App.go("settings", { tab = k }, "replace")
 		end)

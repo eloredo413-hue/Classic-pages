@@ -9,11 +9,14 @@ local Config = {}
 -- Name shown in the header and the launch screen.
 Config.HubName = "Classic Hub"
 
+-- Shown on the launch screen and in Settings so you can tell which update you are playing.
+Config.Build = "Update 8"
+
 -- Your own logo (an uploaded image's asset id, e.g. 1234567890). 0 = the built-in "C" mark.
 Config.LogoImage = 0
 
 -- Icon sheet: upload assets/icons-sheet.png (Material Design icons, Apache 2.0) to Roblox
--- once, then paste its image asset id here. 0 = use the built-in emoji icons instead.
+-- once, then paste its image asset id here. 0 = draw the built-in icons from shapes.
 Config.IconSheet = 0
 
 -- Settings a new player starts with.
@@ -1216,11 +1219,13 @@ sl.ZIndex = 101
 for _, d in ipairs(sl:GetDescendants()) do if d:IsA("GuiObject") then d.ZIndex = 102 end end
 new("TextLabel", { BackgroundTransparency = 1, Text = Config.HubName, Font = Enum.Font.GothamBold, TextSize = 26, TextColor3 = Color3.new(1, 1, 1),
 	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.45, 64), Size = UDim2.fromOffset(300, 30), ZIndex = 101, Parent = splash })
+new("TextLabel", { BackgroundTransparency = 1, Text = Config.Build or "", Font = Enum.Font.Gotham, TextSize = 16, TextColor3 = Color3.new(1, 1, 1),
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.45, 98), Size = UDim2.fromOffset(300, 22), ZIndex = 101, Parent = splash })
 
 App.history = { { route = "home", params = {} } }
 App.render()
 App.updateMusic()
-task.delay(1.2, function()
+task.delay(2.5, function()
 	UI.tween(splash, 0.35, { BackgroundTransparency = 1 })
 	for _, d in ipairs(splash:GetDescendants()) do
 		if d:IsA("TextLabel") then UI.tween(d, 0.35, { TextTransparency = 1, BackgroundTransparency = 1 }) end
@@ -2798,6 +2803,7 @@ P.settings = {
 		local T = App.T
 		local tab = params.tab or "style"
 		UI.text(root, "My Settings", 26, { light = true })
+		UI.text(root, Config.HubName .. " · " .. (Config.Build or ""), 12, { color = T.sub })
 		UI.tabs(root, { { "style", "Style" }, { "profile", "Profile" }, { "game", "Game" }, { "music", "Hub Music" } }, tab, function(k)
 			App.go("settings", { tab = k }, "replace")
 		end)

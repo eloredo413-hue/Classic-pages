@@ -6,11 +6,14 @@ local Config = {}
 -- Name shown in the header and the launch screen.
 Config.HubName = "Classic Hub"
 
+-- Shown on the launch screen and in Settings so you can tell which update you are playing.
+Config.Build = "Update 8"
+
 -- Your own logo (an uploaded image's asset id, e.g. 1234567890). 0 = the built-in "C" mark.
 Config.LogoImage = 0
 
 -- Icon sheet: upload assets/icons-sheet.png (Material Design icons, Apache 2.0) to Roblox
--- once, then paste its image asset id here. 0 = use the built-in emoji icons instead.
+-- once, then paste its image asset id here. 0 = draw the built-in icons from shapes.
 Config.IconSheet = 0
 
 -- Settings a new player starts with.
