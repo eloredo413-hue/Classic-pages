@@ -1,0 +1,20 @@
+{
+  "name": "ClassicHub",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "ClassicShared": { "$path": "src/shared" }
+    },
+    "ServerScriptService": {
+      "ClassicServer": { "$path": "src/server/Server.server.lua" }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "ClassicClient": { "$path": "src/client" }
+      }
+    },
+    "HttpService": {
+      "$properties": { "HttpEnabled": true }
+    }
+  }
+}
