@@ -1,7 +1,8 @@
 // Packs src/ into a place file you can open in Roblox Studio or upload with Open Cloud:
 //   ClassicHub.rbxl   binary place file (what Open Cloud accepts)
 //   ClassicHub.rbxlx  XML place file (same content, readable)
-// Usage: node tools/build-place.js
+// Usage: node tools/build-place.js          (Classic Hub)
+//        node tools/build-place.js look     (ClassicLook.rbxl: the 2013-2014 look scripts on a test map)
 const fs = require('fs');
 const path = require('path');
 
@@ -20,7 +21,7 @@ const part = (cls, name, pos, size, rgb) => node(cls, name, {
 const pages = fs.readdirSync(path.join(SRC, 'client/Pages')).filter(f => f.endsWith('.lua')).sort()
   .map(f => code('ModuleScript', f.replace(/\.lua$/, ''), 'client/Pages/' + f));
 
-const tree = [
+let tree = [
   node('Workspace', 'Workspace', {}, [
     part('Part', 'Baseplate', [0, -10, 0], [512, 20, 512], [91, 93, 105]),
     part('SpawnLocation', 'SpawnLocation', [0, 0.5, 0], [12, 1, 12], [163, 162, 165]),
@@ -45,6 +46,27 @@ const tree = [
   ], true),
   node('HttpService', 'HttpService', { HttpEnabled: bool(true) }, [], true),
 ];
+
+let outName = 'ClassicHub';
+if (process.argv[2] === 'look') {
+  outName = 'ClassicLook';
+  const brick = (name, pos, size, rgb) => part('Part', name, pos, size, rgb);
+  tree = [
+    node('Workspace', 'Workspace', {}, [
+      brick('Baseplate', [0, -10, 0], [512, 20, 512], [75, 151, 75]),
+      part('SpawnLocation', 'SpawnLocation', [0, 0.5, 0], [6, 1, 6], [163, 162, 165]),
+      brick('RedBrick', [12, 2, -10], [4, 4, 4], [196, 40, 28]),
+      brick('BlueBrick', [-12, 2, -10], [8, 4, 4], [13, 105, 172]),
+      brick('YellowTower', [0, 8, -24], [4, 16, 4], [245, 205, 48]),
+      brick('Ramp', [20, 1, 10], [10, 2, 10], [163, 162, 165]),
+    ], true),
+    node('Lighting', 'Lighting', {}, [], true),
+    node('ServerScriptService', 'ServerScriptService', {}, [code('Script', 'ClassicLook', '../classic-look/ClassicLook.server.lua')], true),
+    node('StarterPlayer', 'StarterPlayer', {}, [
+      node('StarterPlayerScripts', 'StarterPlayerScripts', {}, [code('LocalScript', 'ClassicLookClient', '../classic-look/ClassicLook.client.lua')]),
+    ], true),
+  ];
+}
 
 // ---------- XML ----------
 function xml() {
@@ -126,8 +148,8 @@ function rbxl() {
   return Buffer.concat([head, ...chunks]);
 }
 
-const outX = path.join(__dirname, '../ClassicHub.rbxlx');
-const outB = path.join(__dirname, '../ClassicHub.rbxl');
+const outX = path.join(__dirname, `../${outName}.rbxlx`);
+const outB = path.join(__dirname, `../${outName}.rbxl`);
 fs.writeFileSync(outX, xml());
 fs.writeFileSync(outB, rbxl());
 console.log('wrote', outX, 'and', outB);
